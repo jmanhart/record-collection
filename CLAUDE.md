@@ -99,3 +99,10 @@ Defined in `.env` (see `ENV_SETUP.md` for details):
 - Collection has 140+ records synced from Discogs
 - Record detail links follow `/:artist/:album` using `slugify()` from `src/utils/slugify.ts`
 - Sync tools use `node-fetch`, `supabaseAdmin` (service role key), and rate-limit at ~1 req/sec for Discogs API
+
+## Dev server
+- URL: https://records.localhost (via portless; name set in portless.json)
+- Start: `portless` from the project root (runs the "dev" script)
+- Before starting a server, run `portless list`. If records is already running, use it.
+- If it isn't running, ask me to start it rather than starting it yourself,
+  so the output stays in my terminal.
