@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/copyArticles.js && vite",
+    "predev": "node scripts/copyArticles.js",
+    "dev": "vite",
     "build": "node scripts/copyArticles.js && vite build",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
