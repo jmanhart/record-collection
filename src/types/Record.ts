@@ -29,6 +29,8 @@ export interface Record {
   original_release_date?: string | null;
   duration_seconds?: number;
   acquired_at?: string | null;
+  /** When the Discogs sync first inserted this row (DB default now()). */
+  created_at?: string;
   purchase_location?: string | null;
   tags?: string[];
   is_favorite?: boolean;

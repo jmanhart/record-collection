@@ -50,50 +50,52 @@
   gap: 1rem;
 }
 
-.results {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--divider);
-  border-radius: 8px;
-}
-
-.resultRow {
-  display: flex;
-  flex-direction: column;
-  height: auto;
-  width: 100%;
-  border-radius: 0;
-  text-align: left;
-  padding: 0.625rem 1rem;
-  background: none;
-  border: none;
-  border-bottom: 1px solid var(--divider);
-  color: var(--text-primary);
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.resultRow:last-child {
-  border-bottom: none;
-}
-
-.resultRow:hover {
-  background-color: var(--surface200);
-}
-
-.resultArtist {
+.sectionLabel {
+  margin: 0 0 0.5rem;
   font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.resultTitle {
-  font-size: 1rem;
-}
-
-.empty {
   color: var(--text-tertiary);
-  padding: 1rem;
-  text-align: center;
+}
+
+/* Stretched-button pattern: the title button's ::after covers the row, so the
+   whole ListRow is one tap target with native button semantics. */
+.row {
+  position: relative;
+}
+
+.rowButton {
+  all: unset;
+  cursor: pointer;
+}
+
+.rowButton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rowButton:focus-visible::after {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* Unlinked rows get an accent edge so they stand out in mixed search results. */
+.rowUnlinked {
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.cover {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--surface200);
+  flex-shrink: 0;
+}
+
+.linkedIcon {
+  color: var(--text-tertiary);
 }
 
 .detail {

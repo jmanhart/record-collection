@@ -1,31 +1,54 @@
 import { useMemo, useState } from "react";
-import { Plus, ArrowLeft } from "lucide-react";
-import { Button, Drawer, SearchBar } from "manhart-ui";
+import { Plus, ArrowLeft, Check } from "lucide-react";
+import { Button, Drawer, List, ListRow, Pill, SearchBar } from "manhart-ui";
 import { useRecords } from "../../hooks/useRecords";
 import { useNfcTags } from "../../hooks/useNfcTags";
 import { useAdminAuth } from "../../hooks/useAdminAuth";
 import { NfcPairingDialog } from "../NfcPairingDialog/NfcPairingDialog";
 import { LogListenDialog } from "../LogListenDialog/LogListenDialog";
+import { TIMEZONE } from "../../utils/timezone";
 import type { Record } from "../../types/Record";
 import styles from "./AdminFab.module.css";
+
+/** Search results cap: this sheet is for finding one record, not browsing. */
+const MAX_RESULTS = 25;
+
+const syncedFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: TIMEZONE,
+});
+
+// created_at is when the Discogs sync first inserted the row: newest sync first.
+const byNewestSync = (a: Record, b: Record) =>
+  (b.created_at ?? "").localeCompare(a.created_at ?? "");
 
 export function AdminFab() {
   const { isAdmin } = useAdminAuth();
   const { records } = useRecords();
-  const { getNfcTag } = useNfcTags();
+  const { hasNfcTag, getNfcTag } = useNfcTags();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return records;
-    return records.filter(
-      (r) =>
-        r.artist.toLowerCase().includes(query) ||
-        r.title.toLowerCase().includes(query)
-    );
-  }, [records, search]);
+  const query = search.trim().toLowerCase();
+
+  // No query: the records that still need a tag, newest Discogs additions first.
+  const unlinked = useMemo(
+    () => records.filter((r) => !hasNfcTag(r.id)).sort(byNewestSync),
+    [records, hasNfcTag]
+  );
+
+  // Query: every match, unlinked ones first, then newest.
+  const results = useMemo(() => {
+    if (!query) return [];
+    return records
+      .filter(
+        (r) => r.artist.toLowerCase().includes(query) || r.title.toLowerCase().includes(query)
+      )
+      .sort((a, b) => Number(hasNfcTag(a.id)) - Number(hasNfcTag(b.id)) || byNewestSync(a, b))
+      .slice(0, MAX_RESULTS);
+  }, [records, query, hasNfcTag]);
 
   const selected: Record | null = records.find((r) => r.id === selectedId) ?? null;
 
@@ -36,6 +59,47 @@ export function AdminFab() {
   };
 
   if (!isAdmin) return null;
+
+  const renderRow = (record: Record) => {
+    const linked = hasNfcTag(record.id);
+    // created_at is a UTC timestamp without zone; mark it UTC before parsing.
+    const synced = record.created_at ? Date.parse(`${record.created_at}Z`) : NaN;
+    return (
+      <ListRow
+        key={record.id}
+        variant="dense"
+        className={linked ? styles.row : `${styles.row} ${styles.rowUnlinked}`}
+        start={
+          record.supabase_image_url ? (
+            <img className={styles.cover} src={record.supabase_image_url} alt="" loading="lazy" />
+          ) : (
+            <span className={styles.cover} aria-hidden />
+          )
+        }
+        title={
+          // Stretched over the whole row (see .rowButton) so the row is one tap target
+          // with real button semantics.
+          <button className={styles.rowButton} onClick={() => setSelectedId(record.id)}>
+            {record.title}
+          </button>
+        }
+        description={
+          Number.isNaN(synced)
+            ? record.artist
+            : `${record.artist} · synced ${syncedFormat.format(synced)}`
+        }
+        end={
+          linked ? (
+            <Check size={16} className={styles.linkedIcon} aria-label="NFC linked" />
+          ) : (
+            <Pill size="small" tone="warning" interactive={false}>
+              No NFC
+            </Pill>
+          )
+        }
+      />
+    );
+  };
 
   return (
     <>
@@ -76,22 +140,28 @@ export function AdminFab() {
               onValueChange={setSearch}
               placeholder="Search artist or title"
               aria-label="Search records"
+              data-autofocus
             />
-            <div className={styles.results}>
-              {filtered.map((record) => (
-                <button
-                  key={record.id}
-                  className={styles.resultRow}
-                  onClick={() => setSelectedId(record.id)}
-                >
-                  <span className={styles.resultArtist}>{record.artist}</span>
-                  <span className={styles.resultTitle}>{record.title}</span>
-                </button>
-              ))}
-              {filtered.length === 0 && (
-                <p className={styles.empty}>No records match "{search}"</p>
-              )}
-            </div>
+
+            {query ? (
+              <section aria-label="Search results">
+                <p className={styles.sectionLabel}>
+                  {results.length === 0
+                    ? `No records match "${search.trim()}"`
+                    : `${results.length}${results.length === MAX_RESULTS ? "+" : ""} matches`}
+                </p>
+                {results.length > 0 && <List>{results.map(renderRow)}</List>}
+              </section>
+            ) : (
+              <section aria-label="Records without NFC">
+                <p className={styles.sectionLabel}>
+                  {unlinked.length === 0
+                    ? "Every record has an NFC tag."
+                    : `Needs NFC · ${unlinked.length}, newest first`}
+                </p>
+                {unlinked.length > 0 && <List>{unlinked.map(renderRow)}</List>}
+              </section>
+            )}
           </div>
         )}
       </Drawer>
