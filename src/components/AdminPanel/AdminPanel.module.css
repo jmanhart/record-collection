@@ -1,3 +1,5 @@
+/* Layout only — component styling comes from manhart-ui tokens. */
+
 .container {
   margin: 2rem 0;
   padding: 0 2.5rem;
@@ -32,115 +34,50 @@
   color: var(--link-hover);
 }
 
-.status {
-  color: var(--text-tertiary);
-  padding: 1rem 0;
-}
-
-.layout {
+.stats {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  gap: 1.5rem;
-  align-items: start;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-.left {
-  min-width: 0;
+.statLabel,
+.statValue,
+.statSub {
+  margin: 0;
 }
 
-.statSection {
-  margin-top: 1rem;
-}
-
-.tableWrapper {
-  margin-top: 1rem;
-  max-height: 500px;
-  overflow-y: auto;
-  overflow-x: auto;
-  border: 2px solid var(--divider);
-  border-radius: 8px;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-.table thead {
-  position: sticky;
-  top: 0;
-  background: var(--surface100);
-  z-index: 1;
-}
-
-.table th {
-  text-align: left;
-  padding: 0.625rem 1rem;
-  border-bottom: 1px solid var(--divider);
-  font-weight: 600;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.sortButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: auto;
-  width: auto;
-  border-radius: 0;
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  font-weight: 600;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.sortButton:hover {
-  color: var(--text-primary);
-}
-
-.sortArrow {
+.statLabel {
   font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
-.listensCol,
-.nfcCol,
-.favoriteCol {
-  text-align: center;
-  width: 80px;
+.statValue {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0.25rem 0 0.5rem;
 }
 
-.locationCol,
-.acquiredCol {
-  text-align: left;
-  width: 160px;
+.statSub {
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  margin-top: 0.5rem;
 }
 
-.row {
-  cursor: pointer;
-  border-bottom: 1px solid var(--divider);
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
 }
 
-.row:last-child {
-  border-bottom: none;
-}
-
-.row:hover {
-  background-color: var(--surface100);
-}
-
-.rowActive,
-.rowActive:hover {
-  background-color: var(--surface200);
-}
-
-.table td {
-  padding: 0.625rem 1rem;
-  vertical-align: middle;
+/* SearchBar centres itself; a fixed-basis wrapper pins it left. */
+.search {
+  flex: 0 1 420px;
+  min-width: 240px;
 }
 
 .recordArtist {
@@ -149,52 +86,45 @@
 }
 
 .recordTitle {
-  font-size: 1rem;
-}
-
-.listensCell,
-.nfcCell,
-.favoriteCell {
-  text-align: center;
-  color: var(--text-secondary);
-}
-
-.locationCell,
-.acquiredCell {
-  text-align: left;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.nfcCheck {
   color: var(--text-primary);
-  display: inline-flex;
 }
 
-.favoriteCheck {
+.favorite {
   color: #f5b400;
-  display: inline-flex;
 }
 
-.detailPane {
-  padding: 1.5rem;
-  border: 2px solid var(--divider);
-  border-radius: 8px;
-  min-height: 180px;
+.pagination {
+  margin-top: 1rem;
 }
 
-.detailPane h2 {
-  margin: 0 0 1rem;
-  font-size: 1.25rem;
+.drawerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
 .actions {
   display: flex;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 768px) {
-  .layout {
-    grid-template-columns: 1fr;
+  .container {
+    padding: 0 1rem;
+  }
+
+  .header {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

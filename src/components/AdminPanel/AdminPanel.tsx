@@ -1,23 +1,41 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Star } from "lucide-react";
+import {
+  Button,
+  Card,
+  DataTable,
+  Drawer,
+  Pagination,
+  Progress,
+  SearchBar,
+  SegmentedControl,
+  type DataTableColumn,
+  type TableSort,
+} from "manhart-ui";
 import { useRecords } from "../../hooks/useRecords";
 import { useNfcTags } from "../../hooks/useNfcTags";
 import { useListens } from "../../hooks/useListens";
 import { useAdminAuth } from "../../hooks/useAdminAuth";
-import { Search } from "../Search/Search";
-import { Button } from "../Button/Button";
 import { NfcPairingDialog } from "../NfcPairingDialog/NfcPairingDialog";
 import { LogListenDialog } from "../LogListenDialog/LogListenDialog";
 import { RecordMetadataEditor } from "./RecordMetadataEditor";
-import { StatCard, StatCardRow } from "../StatCard/StatCard";
 import { formatDateOnly } from "../../utils/timezone";
 import { formatRuntimeCompact } from "../../utils/formatDuration";
+import type { Record } from "../../types/Record";
 import styles from "./AdminPanel.module.css";
 
-type AdminSortField = "artist" | "listens" | "nfc" | "favorite" | "location" | "acquired";
-type AdminSortOrder = "asc" | "desc";
-type StatFilter = "nfc-unlinked" | "missing-duration" | null;
+type SortKey = "artist" | "listens" | "nfc" | "favorite" | "location" | "acquired";
+type Filter = "all" | "nfc-unlinked" | "missing-duration";
+
+const DEFAULT_SORT: TableSort = { key: "artist", direction: "asc" };
+const PAGE_SIZES = [25, 50, 100];
+
+interface Row {
+  record: Record;
+  listens: number;
+  nfc: boolean;
+}
 
 export function AdminPanel() {
   const { records, isLoading } = useRecords();
@@ -25,10 +43,11 @@ export function AdminPanel() {
   const { listens } = useListens();
   const { logout } = useAdminAuth();
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<TableSort>(DEFAULT_SORT);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [sortField, setSortField] = useState<AdminSortField>("artist");
-  const [sortOrder, setSortOrder] = useState<AdminSortOrder>("asc");
-  const [statFilter, setStatFilter] = useState<StatFilter>(null);
 
   const listenCountsByReleaseId = useMemo(() => {
     const map = new Map<number, number>();
@@ -52,72 +71,112 @@ export function AdminPanel() {
     };
   }, [records, hasNfcTag]);
 
-  const filtered = useMemo(() => {
-    let result = records;
-    if (statFilter === "nfc-unlinked") {
-      result = result.filter((r) => !hasNfcTag(r.id));
-    } else if (statFilter === "missing-duration") {
-      result = result.filter((r) => !r.duration_seconds);
-    }
+  const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return result;
-    return result.filter(
-      (r) =>
-        r.artist.toLowerCase().includes(query) ||
-        r.title.toLowerCase().includes(query)
-    );
-  }, [records, search, statFilter, hasNfcTag]);
-
-  const toggleStatFilter = (filter: Exclude<StatFilter, null>) => {
-    setStatFilter((current) => (current === filter ? null : filter));
-  };
-
-  const sorted = useMemo(() => {
-    const withMeta = filtered.map((record) => ({
-      record,
-      listens: listenCountsByReleaseId.get(record.id) ?? 0,
-      nfc: hasNfcTag(record.id) ? 1 : 0,
-      favorite: record.is_favorite ? 1 : 0,
-      location: record.purchase_location ?? "",
-      acquired: record.acquired_at ? new Date(record.acquired_at).getTime() : 0,
-    }));
-
-    withMeta.sort((a, b) => {
-      let diff = 0;
-      if (sortField === "artist") {
-        diff = a.record.artist.localeCompare(b.record.artist);
-      } else if (sortField === "listens") {
-        diff = a.listens - b.listens;
-      } else if (sortField === "nfc") {
-        diff = a.nfc - b.nfc;
-      } else if (sortField === "favorite") {
-        diff = a.favorite - b.favorite;
-      } else if (sortField === "location") {
-        diff = a.location.localeCompare(b.location);
-      } else {
-        diff = a.acquired - b.acquired;
+    const result: Row[] = [];
+    for (const record of records) {
+      const nfc = hasNfcTag(record.id);
+      if (filter === "nfc-unlinked" && nfc) continue;
+      if (filter === "missing-duration" && record.duration_seconds) continue;
+      if (
+        query &&
+        !record.artist.toLowerCase().includes(query) &&
+        !record.title.toLowerCase().includes(query)
+      ) {
+        continue;
       }
-      return sortOrder === "asc" ? diff : -diff;
-    });
-
-    return withMeta.map((entry) => entry.record);
-  }, [filtered, listenCountsByReleaseId, hasNfcTag, sortField, sortOrder]);
-
-  const selected = records.find((r) => r.id === selectedId) ?? null;
-
-  const handleSort = (field: AdminSortField) => {
-    if (field === sortField) {
-      setSortOrder((order) => (order === "asc" ? "desc" : "asc"));
-    } else {
-      setSortField(field);
-      setSortOrder("asc");
+      result.push({ record, listens: listenCountsByReleaseId.get(record.id) ?? 0, nfc });
     }
-  };
 
-  const sortArrow = (field: AdminSortField) =>
-    sortField === field ? (
-      <span className={styles.sortArrow}>{sortOrder === "asc" ? "↑" : "↓"}</span>
-    ) : null;
+    const key = sort.key as SortKey;
+    const compare = (a: Row, b: Row): number => {
+      switch (key) {
+        case "artist":
+          return a.record.artist.localeCompare(b.record.artist);
+        case "listens":
+          return a.listens - b.listens;
+        case "nfc":
+          return Number(a.nfc) - Number(b.nfc);
+        case "favorite":
+          return Number(!!a.record.is_favorite) - Number(!!b.record.is_favorite);
+        case "location":
+          return (a.record.purchase_location ?? "").localeCompare(b.record.purchase_location ?? "");
+        case "acquired":
+          return (
+            (a.record.acquired_at ? Date.parse(a.record.acquired_at) : 0) -
+            (b.record.acquired_at ? Date.parse(b.record.acquired_at) : 0)
+          );
+      }
+    };
+    result.sort((a, b) => (sort.direction === "asc" ? compare(a, b) : -compare(a, b)));
+    return result;
+  }, [records, search, filter, sort, listenCountsByReleaseId, hasNfcTag]);
+
+  // Any change to what's listed starts over at page 1.
+  useEffect(() => setPage(1), [search, filter, sort, pageSize]);
+
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
+  const selected = records.find((r) => r.id === selectedId) ?? null;
+  // The Drawer plays an exit slide after `open` goes false; keep showing the
+  // last record during it instead of an empty panel.
+  const lastSelected = useRef<Record | null>(null);
+  if (selected) lastSelected.current = selected;
+  const shown = selected ?? lastSelected.current;
+
+  const columns: DataTableColumn<Row>[] = [
+    {
+      key: "artist",
+      header: "Record",
+      sortable: true,
+      cell: ({ record }) => (
+        <div>
+          <div className={styles.recordArtist}>{record.artist}</div>
+          <div className={styles.recordTitle}>{record.title}</div>
+        </div>
+      ),
+    },
+    { key: "listens", header: "Listens", sortable: true, align: "end", width: 96, mono: true },
+    {
+      key: "nfc",
+      header: "NFC",
+      sortable: true,
+      align: "center",
+      width: 80,
+      cell: ({ nfc }) => (nfc ? <Check size={16} aria-label="Linked" /> : null),
+    },
+    {
+      key: "favorite",
+      header: "Fav",
+      sortable: true,
+      align: "center",
+      width: 80,
+      cell: ({ record }) =>
+        record.is_favorite ? (
+          <Star size={16} fill="currentColor" className={styles.favorite} aria-label="Favorite" />
+        ) : null,
+    },
+    {
+      key: "location",
+      header: "Location",
+      sortable: true,
+      tone: "muted",
+      width: 180,
+      cell: ({ record }) => record.purchase_location || "—",
+    },
+    {
+      key: "acquired",
+      header: "Acquired",
+      sortable: true,
+      tone: "muted",
+      width: 140,
+      cell: ({ record }) => (record.acquired_at ? formatDateOnly(record.acquired_at) : "—"),
+    },
+  ];
+
+  const emptyText = search.trim()
+    ? `No records match "${search.trim()}"`
+    : "No records match the current filter";
 
   return (
     <div className={styles.container}>
@@ -127,177 +186,111 @@ export function AdminPanel() {
           <Link to="/" className={styles.backLink}>
             ← Back to collection
           </Link>
-          <Button variant="ghost" size="sm" onClick={logout}>
-            Logout
+          <Button variant="secondary" size="small" onClick={logout}>
+            Log out
           </Button>
         </div>
       </header>
 
-      <div className={styles.layout}>
-        <div className={styles.left}>
-          <Search value={search} onChange={setSearch} placeholder="Search records..." />
-
-          <div className={styles.statSection}>
-            <StatCardRow>
-              <StatCard
-                label="NFC linked"
-                value={isLoading ? "—" : `${stats.nfcPercent}%`}
-                meterPercent={stats.nfcPercent}
-                sub={
-                  statFilter === "nfc-unlinked"
-                    ? "showing unlinked"
-                    : `${stats.nfcLinked} of ${stats.total} linked`
-                }
-                onClick={() => toggleStatFilter("nfc-unlinked")}
-                active={statFilter === "nfc-unlinked"}
-                title="Filter the table to records without an NFC tag"
-              />
-              <StatCard
-                label="Collection"
-                value={isLoading ? "—" : stats.total}
-                sub="records"
-              />
-              <StatCard
-                label="Total runtime"
-                value={isLoading ? "—" : formatRuntimeCompact(stats.totalSeconds)}
-                sub={
-                  stats.totalSeconds >= 86400
-                    ? `${(stats.totalSeconds / 86400).toFixed(1)} days of music`
-                    : "of music"
-                }
-              />
-              <StatCard
-                label="Missing track length"
-                value={isLoading ? "—" : stats.missingDuration}
-                sub={statFilter === "missing-duration" ? "showing these" : "need durations"}
-                onClick={() => toggleStatFilter("missing-duration")}
-                active={statFilter === "missing-duration"}
-                title="Filter the table to records without a track length"
-              />
-            </StatCardRow>
-          </div>
-
-          {isLoading ? (
-            <p className={styles.status}>Loading records...</p>
-          ) : (
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>
-                      <button
-                        className={styles.sortButton}
-                        onClick={() => handleSort("artist")}
-                      >
-                        Record {sortArrow("artist")}
-                      </button>
-                    </th>
-                    <th className={styles.listensCol}>
-                      <button
-                        className={styles.sortButton}
-                        onClick={() => handleSort("listens")}
-                      >
-                        Listens {sortArrow("listens")}
-                      </button>
-                    </th>
-                    <th className={styles.nfcCol}>
-                      <button
-                        className={styles.sortButton}
-                        onClick={() => handleSort("nfc")}
-                      >
-                        NFC {sortArrow("nfc")}
-                      </button>
-                    </th>
-                    <th className={styles.favoriteCol}>
-                      <button
-                        className={styles.sortButton}
-                        onClick={() => handleSort("favorite")}
-                      >
-                        ★ {sortArrow("favorite")}
-                      </button>
-                    </th>
-                    <th className={styles.locationCol}>
-                      <button
-                        className={styles.sortButton}
-                        onClick={() => handleSort("location")}
-                      >
-                        Purchase location {sortArrow("location")}
-                      </button>
-                    </th>
-                    <th className={styles.acquiredCol}>
-                      <button
-                        className={styles.sortButton}
-                        onClick={() => handleSort("acquired")}
-                      >
-                        Acquired {sortArrow("acquired")}
-                      </button>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sorted.map((record) => (
-                    <tr
-                      key={record.id}
-                      className={`${styles.row} ${
-                        selectedId === record.id ? styles.rowActive : ""
-                      }`}
-                      onClick={() => setSelectedId(record.id)}
-                    >
-                      <td>
-                        <div className={styles.recordArtist}>{record.artist}</div>
-                        <div className={styles.recordTitle}>{record.title}</div>
-                      </td>
-                      <td className={styles.listensCell}>
-                        {listenCountsByReleaseId.get(record.id) ?? 0}
-                      </td>
-                      <td className={styles.nfcCell}>
-                        {hasNfcTag(record.id) && (
-                          <Check size={16} className={styles.nfcCheck} />
-                        )}
-                      </td>
-                      <td className={styles.favoriteCell}>
-                        {record.is_favorite && (
-                          <Star size={16} fill="currentColor" className={styles.favoriteCheck} />
-                        )}
-                      </td>
-                      <td className={styles.locationCell}>
-                        {record.purchase_location || "—"}
-                      </td>
-                      <td className={styles.acquiredCell}>
-                        {record.acquired_at
-                          ? formatDateOnly(record.acquired_at)
-                          : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {sorted.length === 0 && (
-                <p className={styles.status}>
-                  {search.trim()
-                    ? `No records match "${search}"`
-                    : "No records match the current filter"}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className={styles.detailPane}>
-          {selected && (
-            <>
-              <h2>
-                {selected.artist} — {selected.title}
-              </h2>
-              <div className={styles.actions}>
-                <NfcPairingDialog releaseId={selected.id} existingTag={getNfcTag(selected.id)} />
-                <LogListenDialog releaseId={selected.id} title={selected.title} artist={selected.artist} />
-              </div>
-              <RecordMetadataEditor record={selected} />
-            </>
-          )}
-        </div>
+      <div className={styles.stats}>
+        <Card>
+          <p className={styles.statLabel}>NFC linked</p>
+          <p className={styles.statValue}>{isLoading ? "—" : `${stats.nfcPercent}%`}</p>
+          <Progress value={stats.nfcLinked} max={stats.total || 1} label="Records with an NFC tag" />
+          <p className={styles.statSub}>
+            {isLoading ? "—" : `${stats.nfcLinked} of ${stats.total} linked`}
+          </p>
+        </Card>
+        <Card>
+          <p className={styles.statLabel}>Collection</p>
+          <p className={styles.statValue}>{isLoading ? "—" : stats.total}</p>
+          <p className={styles.statSub}>records</p>
+        </Card>
+        <Card>
+          <p className={styles.statLabel}>Total runtime</p>
+          <p className={styles.statValue}>
+            {isLoading ? "—" : formatRuntimeCompact(stats.totalSeconds)}
+          </p>
+          <p className={styles.statSub}>
+            {stats.totalSeconds >= 86400
+              ? `${(stats.totalSeconds / 86400).toFixed(1)} days of music`
+              : "of music"}
+          </p>
+        </Card>
+        <Card>
+          <p className={styles.statLabel}>Missing track length</p>
+          <p className={styles.statValue}>{isLoading ? "—" : stats.missingDuration}</p>
+          <p className={styles.statSub}>need durations</p>
+        </Card>
       </div>
+
+      <div className={styles.toolbar}>
+        <div className={styles.search}>
+          <SearchBar
+            size="compact"
+            value={search}
+            onValueChange={setSearch}
+            placeholder="Search artist or title"
+            aria-label="Search records"
+          />
+        </div>
+        <SegmentedControl<Filter>
+          aria-label="Filter records"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "All" },
+            { value: "nfc-unlinked", label: `No NFC (${stats.total - stats.nfcLinked})` },
+            { value: "missing-duration", label: `No length (${stats.missingDuration})` },
+          ]}
+        />
+      </div>
+
+      <DataTable<Row>
+        aria-label="Records"
+        columns={columns}
+        rows={pageRows}
+        rowKey={(row) => row.record.id}
+        sort={sort}
+        onSortChange={(next) => setSort(next ?? DEFAULT_SORT)}
+        onRowClick={(row) => setSelectedId(row.record.id)}
+        isRowSelected={(row) => row.record.id === selectedId}
+        loading={isLoading}
+        loadingRows={8}
+        empty={emptyText}
+      />
+
+      <Pagination
+        className={styles.pagination}
+        page={page}
+        pageCount={pageCount}
+        onPageChange={setPage}
+        total={rows.length}
+        pageSize={pageSize}
+        pageSizeOptions={PAGE_SIZES}
+        onPageSizeChange={setPageSize}
+        aria-label="Records pages"
+      />
+
+      <Drawer
+        open={selected !== null}
+        onClose={() => setSelectedId(null)}
+        side="right"
+        size="md"
+        modal={false}
+        title={shown ? `${shown.artist} — ${shown.title}` : undefined}
+        aria-label={shown ? undefined : "Record details"}
+      >
+        {shown && (
+          <div className={styles.drawerBody}>
+            <div className={styles.actions}>
+              <NfcPairingDialog releaseId={shown.id} existingTag={getNfcTag(shown.id)} />
+              <LogListenDialog releaseId={shown.id} title={shown.title} artist={shown.artist} />
+            </div>
+            <RecordMetadataEditor record={shown} />
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 }
