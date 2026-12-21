@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useAdminAuth } from "../../hooks/useAdminAuth";
-import { Button } from "../Button/Button";
+import { Button, Card, FormGroup, Input, Label } from "manhart-ui";
 import styles from "./AdminGate.module.css";
 
 interface AdminGateProps {
@@ -36,32 +36,34 @@ export function AdminGate({ children }: AdminGateProps) {
 
   return (
     <div className={styles.container}>
-      <div className={styles.box}>
-        <h2>Admin Access</h2>
+      <Card className={styles.box}>
+        <h2>Admin access</h2>
         {sent ? (
           <p className={styles.subtitle}>Check {email} for a sign-in link.</p>
         ) : (
           <>
             <p className={styles.subtitle}>We'll email you a sign-in link</p>
             <form onSubmit={handleSubmit} className={styles.form}>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email"
-                className={styles.input}
-                autoComplete="email"
-                required
-                autoFocus
-              />
-              {error && <p className={styles.error}>{error}</p>}
-              <Button type="submit" variant="primary" disabled={isSending}>
-                {isSending ? "Sending…" : "Send link"}
+              <FormGroup error={error || undefined}>
+                <Label htmlFor="admin-email">Email</Label>
+                <Input
+                  id="admin-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  invalid={!!error}
+                  required
+                  autoFocus
+                />
+              </FormGroup>
+              <Button type="submit" variant="primary" loading={isSending}>
+                Send link
               </Button>
             </form>
           </>
         )}
-      </div>
+      </Card>
     </div>
   );
 }
