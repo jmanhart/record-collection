@@ -162,6 +162,12 @@ export const createNfcTag = async (
   return data as NfcTag;
 };
 
+/** Swap a tag's UID in place (one UPDATE), so a duplicate UID fails without unlinking. */
+export const updateNfcTagUid = async ({ id, nfcUid }: { id: string; nfcUid: string }): Promise<void> => {
+  const { error } = await supabase.from("nfc_tags").update({ nfc_uid: nfcUid }).eq("id", id);
+  if (error) throw error;
+};
+
 export const deleteNfcTag = async (id: string): Promise<void> => {
   const { error } = await supabase.from("nfc_tags").delete().eq("id", id);
   if (error) throw error;

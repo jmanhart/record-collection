@@ -4,6 +4,7 @@ import {
   getNfcTags,
   createNfcTag,
   deleteNfcTag,
+  updateNfcTagUid,
   type NfcTag,
 } from "../services/supabase";
 
@@ -33,6 +34,13 @@ export const useNfcTags = () => {
     },
   });
 
+  const updateMutation = useMutation({
+    mutationFn: updateNfcTagUid,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["nfc-tags"] });
+    },
+  });
+
   const unpairMutation = useMutation({
     mutationFn: deleteNfcTag,
     onSuccess: () => {
@@ -47,7 +55,9 @@ export const useNfcTags = () => {
     getNfcTag: (releaseId: number) => tagsByReleaseId.get(releaseId),
     pairTag: pairMutation.mutateAsync,
     unpairTag: unpairMutation.mutateAsync,
+    updateTagUid: updateMutation.mutateAsync,
     isPairing: pairMutation.isPending,
     isUnpairing: unpairMutation.isPending,
+    isUpdating: updateMutation.isPending,
   };
 };

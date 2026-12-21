@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Scan } from "lucide-react";
-import { Button, CopyField, FormGroup, Input, Label, Tabs } from "manhart-ui";
+import { Button, CopyField, FormGroup, Input, Label, Modal, Tabs } from "manhart-ui";
 import { useNfcTags } from "../../hooks/useNfcTags";
 import { normalizeNfcUid, isValidNfcUid, isWebNfcSupported, buildListenUrl } from "../../utils/nfc";
 import type { NfcTag } from "../../services/supabase";
@@ -18,13 +18,25 @@ interface NfcLinkPanelProps {
  */
 type Tab = "manual" | "scan";
 
+/** Supabase errors are plain `{ code, message }` objects, not `Error`s; 23505 is
+ *  Postgres's unique violation (nfc_uid is unique). */
+function tagErrorMessage(e: unknown): string {
+  const err = e as { code?: string; message?: string } | null;
+  if (err?.code === "23505") return "That tag is already linked to another record.";
+  return err?.message ?? String(e);
+}
+
 export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
-  const { pairTag, unpairTag, isPairing, isUnpairing } = useNfcTags();
+  const { pairTag, unpairTag, updateTagUid, isPairing, isUnpairing, isUpdating } = useNfcTags();
   const [activeTab, setActiveTab] = useState<Tab>("manual");
   const [manualUid, setManualUid] = useState("");
   const [error, setError] = useState("");
   const [scanning, setScanning] = useState(false);
   const [writeWarning, setWriteWarning] = useState("");
+  // Linked tags are read-only until Edit; every change then goes through a confirm.
+  const [editing, setEditing] = useState(false);
+  const [editUid, setEditUid] = useState("");
+  const [confirm, setConfirm] = useState<"replace" | "unlink" | null>(null);
 
   const isPaired = !!existingTag;
   const listenUrl = existingTag ? buildListenUrl(existingTag.nfc_uid) : "";
@@ -41,12 +53,7 @@ export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
       await pairTag({ nfcUid: normalized, releaseId });
       setManualUid("");
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (msg.includes("unique") || msg.includes("duplicate")) {
-        setError("This tag is already linked to another record.");
-      } else {
-        setError(msg);
-      }
+      setError(tagErrorMessage(e));
     }
   };
 
@@ -71,12 +78,7 @@ export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
         try {
           await pairTag({ nfcUid: uid, releaseId });
         } catch (e: unknown) {
-          const msg = e instanceof Error ? e.message : String(e);
-          if (msg.includes("unique") || msg.includes("duplicate")) {
-            setError("This tag is already linked to another record.");
-          } else {
-            setError(msg);
-          }
+          setError(tagErrorMessage(e));
           return;
         }
 
@@ -108,8 +110,33 @@ export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
     if (!existingTag) return;
     try {
       await unpairTag(existingTag.id);
+      setConfirm(null);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      setConfirm(null);
+      setError(tagErrorMessage(e));
+    }
+  };
+
+  const normalizedEdit = normalizeNfcUid(editUid);
+  const editChanged = !!existingTag && normalizedEdit !== existingTag.nfc_uid;
+
+  const handleSaveClick = () => {
+    if (!isValidNfcUid(normalizedEdit)) {
+      setError("Invalid UID. Must be 8, 14, or 20 hex characters.");
+      return;
+    }
+    setConfirm("replace");
+  };
+
+  const handleReplace = async () => {
+    if (!existingTag) return;
+    try {
+      await updateTagUid({ id: existingTag.id, nfcUid: normalizedEdit });
+      setConfirm(null);
+      setEditing(false);
+    } catch (e: unknown) {
+      setConfirm(null);
+      setError(tagErrorMessage(e));
     }
   };
 
@@ -119,19 +146,127 @@ export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
         <p className={styles.linkedStatus}>
           <Check size={16} aria-hidden /> NFC linked
         </p>
-        <FormGroup>
-          <Label>Tag UID</Label>
-          <span className={styles.tagUid}>{existingTag.nfc_uid}</span>
-        </FormGroup>
-        <FormGroup hint="Copy this into your tag writer." error={error || undefined}>
-          <Label htmlFor={`nfc-listen-url-${releaseId}`}>Listen URL</Label>
-          <CopyField id={`nfc-listen-url-${releaseId}`} value={listenUrl} mono />
-        </FormGroup>
-        <div>
-          <Button variant="secondary" size="small" onClick={handleUnpair} loading={isUnpairing}>
-            Unlink tag
-          </Button>
-        </div>
+
+        {editing ? (
+          <>
+            <FormGroup
+              hint="Only change this if the record is moving to a different physical tag."
+              error={error || undefined}
+            >
+              <Label htmlFor={`nfc-edit-uid-${releaseId}`}>Tag UID</Label>
+              <Input
+                id={`nfc-edit-uid-${releaseId}`}
+                value={editUid}
+                onChange={(e) => {
+                  setEditUid(e.target.value);
+                  setError("");
+                }}
+                maxLength={23}
+                invalid={!!error}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                autoFocus
+              />
+            </FormGroup>
+            <div className={styles.editActions}>
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={() => {
+                  setEditing(false);
+                  setError("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="small"
+                onClick={handleSaveClick}
+                disabled={!editChanged}
+              >
+                Save
+              </Button>
+              <Button
+                variant="tertiary"
+                size="small"
+                className={styles.unlinkButton}
+                onClick={() => setConfirm("unlink")}
+              >
+                Unlink tag
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <FormGroup>
+              <Label>Tag UID</Label>
+              <span className={styles.tagUid}>{existingTag.nfc_uid}</span>
+            </FormGroup>
+            <FormGroup hint="Copy this into your tag writer." error={error || undefined}>
+              <Label htmlFor={`nfc-listen-url-${releaseId}`}>Listen URL</Label>
+              <CopyField id={`nfc-listen-url-${releaseId}`} value={listenUrl} mono />
+            </FormGroup>
+            <div>
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={() => {
+                  setEditUid(existingTag.nfc_uid);
+                  setError("");
+                  setEditing(true);
+                }}
+              >
+                Edit tag
+              </Button>
+            </div>
+          </>
+        )}
+
+        <Modal
+          open={confirm === "replace"}
+          onClose={() => setConfirm(null)}
+          title="Replace this tag?"
+          size="sm"
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setConfirm(null)}>
+                Keep current tag
+              </Button>
+              <Button variant="primary" onClick={handleReplace} loading={isUpdating}>
+                Replace tag
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.confirmText}>
+            The old tag stops logging listens as soon as you save. Its listen URL changes too, so
+            this record won't log anything until you write the new URL to the new tag.
+          </p>
+        </Modal>
+
+        <Modal
+          open={confirm === "unlink"}
+          onClose={() => setConfirm(null)}
+          title="Unlink this tag?"
+          size="sm"
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setConfirm(null)}>
+                Keep tag
+              </Button>
+              <Button variant="primary" onClick={handleUnpair} loading={isUnpairing}>
+                Unlink tag
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.confirmText}>
+            Tapping this tag will stop logging listens, and the record goes back on your Needs NFC
+            list. Listens you've already logged stay put.
+          </p>
+        </Modal>
       </div>
     );
   }

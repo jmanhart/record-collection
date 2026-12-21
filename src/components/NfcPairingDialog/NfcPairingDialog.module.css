@@ -25,6 +25,23 @@
   font-size: 0.9rem;
 }
 
+.editActions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Destructive option sits apart from Cancel / Save. */
+.unlinkButton {
+  margin-left: auto;
+}
+
+.confirmText {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
 .linkedStatus {
   display: inline-flex;
   align-items: center;
