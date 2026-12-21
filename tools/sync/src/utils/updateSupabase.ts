@@ -1,5 +1,5 @@
 import { logInfo, logWarn, logError } from "./log.js";
-import { supabase, supabaseAdmin } from "./supabase.js";
+import { supabaseAdmin } from "./supabase.js";
 import { uploadImageToSupabase } from "./uploadImageToSupabase.js";
 import { DiscogsRecord } from "./fetchDiscogs.js";
 
@@ -79,7 +79,7 @@ export async function updateSupabaseRecords(records: DiscogsRecord[]) {
 
     // Insert/update records, using id for conflict resolution
     logInfo(`📦 Upserting ${cleanedRecords.length} records into Supabase...`);
-    const { error } = await supabase.from(TABLE_NAME).upsert(cleanedRecords, {
+    const { error } = await supabaseAdmin.from(TABLE_NAME).upsert(cleanedRecords, {
       onConflict: "id",
     });
 

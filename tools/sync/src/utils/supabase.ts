@@ -1,10 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { env } from "./env.js";
 
-// Regular client for database operations
-export const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
-
-// Admin client for storage operations (bypasses RLS)
+// Service-role client: RLS allows writes only for the site owner's session,
+// so every sync write goes through this (bypasses RLS).
 export const supabaseAdmin = createClient(
   env.SUPABASE_URL,
   env.SUPABASE_SERVICE_ROLE_KEY

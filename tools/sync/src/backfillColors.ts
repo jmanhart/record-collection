@@ -6,12 +6,12 @@
 import "./utils/env.js";
 
 import fetch from "node-fetch";
-import { supabase, supabaseAdmin } from "./utils/supabase.js";
+import { supabaseAdmin } from "./utils/supabase.js";
 import { extractDominantColor } from "./utils/extractDominantColor.js";
 import { logInfo, logWarn, logError } from "./utils/log.js";
 
 async function backfillColors() {
-  const { data: records, error } = await supabase
+  const { data: records, error } = await supabaseAdmin
     .from("records")
     .select("id, title, supabase_image_url")
     .is("dominant_color", null)
