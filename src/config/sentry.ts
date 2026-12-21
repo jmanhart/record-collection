@@ -22,15 +22,15 @@ export const sentryConfig: Sentry.BrowserOptions = {
   // Performance tracing (spans) - 100% sampling for all environments
   tracesSampleRate: 1.0,
 
-  // Session replay - 100% sampling for all environments
-  replaysSessionSampleRate: 1.0,
+  // Session replay: only sessions that hit an error, not every visitor
+  replaysSessionSampleRate: 0,
   replaysOnErrorSampleRate: 1.0,
 
   // Structured logs (Sentry.logger.*), plus the console integration above
   enableLogs: true,
 
-  // PII handling - enabled for comprehensive data
-  sendDefaultPii: true,
+  // Don't send visitor IPs/cookies/headers
+  sendDefaultPii: false,
 
   // Debug mode - enabled for development
   debug: import.meta.env.MODE === "development",
