@@ -69,51 +69,56 @@
   color: var(--text-tertiary);
 }
 
-.detail {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.detail > * {
-  align-self: stretch;
-}
-
-/* Icon-only back button in the Drawer header; pull it flush with the edge. */
-.backButton {
-  margin-left: -0.5rem;
-}
-
-.detailHeader {
+/* Record header inside the Drawer title: back · cover · title/artist. */
+.recordHeader {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
 }
 
-.detailCover {
+/* Icon-only back button; pull it flush with the edge. */
+.backButton {
+  margin-left: -0.5rem;
+  flex-shrink: 0;
+}
+
+.headerCover {
   display: block;
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   border-radius: 6px;
   object-fit: cover;
   background: var(--surface200);
   flex-shrink: 0;
 }
 
-.detailTitle {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0;
+.headerText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.detailArtist {
-  margin: 0.125rem 0 0;
+.headerTitle,
+.headerArtist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerArtist {
+  font-size: 0.875rem;
+  font-weight: 400;
   color: var(--text-secondary);
 }
 
-.listenRow {
-  padding-top: 1rem;
-  border-top: 1px solid var(--divider);
+/* Footer: Log listen + Link split the full width. */
+.footerActions {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.footerButton {
+  flex: 1;
 }

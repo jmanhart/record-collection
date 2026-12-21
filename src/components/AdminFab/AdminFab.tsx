@@ -13,6 +13,9 @@ import styles from "./AdminFab.module.css";
 /** Search results cap: this sheet is for finding one record, not browsing. */
 const MAX_RESULTS = 25;
 
+/** The NFC panel's UID form; the footer Link button submits it via `form=`. */
+const LINK_FORM_ID = "quick-add-nfc-link";
+
 const syncedFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -30,6 +33,7 @@ export function AdminFab() {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [linkState, setLinkState] = useState({ canLink: false, linking: false });
 
   const query = search.trim().toLowerCase();
 
@@ -121,47 +125,65 @@ export function AdminFab() {
         size="lg"
         title={
           selected ? (
-            <Button
-              variant="tertiary"
-              size="small"
-              className={styles.backButton}
-              iconLeft={<ArrowLeft size={20} />}
-              onClick={() => setSelectedId(null)}
-              aria-label="Back to search"
-            />
+            // Drawer renders the title in an <h2>: phrasing content only.
+            <span className={styles.recordHeader}>
+              <Button
+                variant="tertiary"
+                size="small"
+                className={styles.backButton}
+                iconLeft={<ArrowLeft size={20} />}
+                onClick={() => setSelectedId(null)}
+                aria-label="Back to search"
+              />
+              {selected.supabase_image_url ? (
+                <img className={styles.headerCover} src={selected.supabase_image_url} alt="" />
+              ) : (
+                <span className={styles.headerCover} aria-hidden />
+              )}
+              <span className={styles.headerText}>
+                <span className={styles.headerTitle}>{selected.title}</span>
+                <span className={styles.headerArtist}>{selected.artist}</span>
+              </span>
+            </span>
           ) : (
             "Quick add"
           )
         }
-      >
-        {selected ? (
-          <div className={styles.detail}>
-            <div className={styles.detailHeader}>
-              {selected.supabase_image_url ? (
-                <img className={styles.detailCover} src={selected.supabase_image_url} alt="" />
-              ) : (
-                <span className={styles.detailCover} aria-hidden />
-              )}
-              <div>
-                <p className={styles.detailTitle}>{selected.title}</p>
-                <p className={styles.detailArtist}>{selected.artist}</p>
-              </div>
-            </div>
-            {/* Inline, not a dialog: paste UID → Link → copy the listen URL,
-                all on this screen. Keyed so switching records resets it. */}
-            <NfcLinkPanel
-              key={selected.id}
-              releaseId={selected.id}
-              existingTag={getNfcTag(selected.id)}
-            />
-            <div className={styles.listenRow}>
+        footer={
+          selected ? (
+            <span className={styles.footerActions}>
               <LogListenDialog
                 releaseId={selected.id}
                 title={selected.title}
                 artist={selected.artist}
+                triggerClassName={styles.footerButton}
               />
-            </div>
-          </div>
+              {!hasNfcTag(selected.id) && (
+                <Button
+                  type="submit"
+                  form={LINK_FORM_ID}
+                  variant="primary"
+                  className={styles.footerButton}
+                  disabled={!linkState.canLink}
+                  loading={linkState.linking}
+                >
+                  Link
+                </Button>
+              )}
+            </span>
+          ) : undefined
+        }
+      >
+        {selected ? (
+          // Inline, not a dialog: paste UID → Link (footer) → copy the listen URL.
+          // Keyed so switching records resets it.
+          <NfcLinkPanel
+            key={selected.id}
+            releaseId={selected.id}
+            existingTag={getNfcTag(selected.id)}
+            linkFormId={LINK_FORM_ID}
+            onLinkStateChange={setLinkState}
+          />
         ) : (
           <div className={styles.searchView}>
             <SearchBar

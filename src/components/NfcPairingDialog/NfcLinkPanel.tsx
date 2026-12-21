@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Scan } from "lucide-react";
 import { Button, CopyField, FormGroup, Input, Label, Modal, Tabs } from "manhart-ui";
 import { useNfcTags } from "../../hooks/useNfcTags";
@@ -9,6 +9,13 @@ import styles from "./NfcPairingDialog.module.css";
 interface NfcLinkPanelProps {
   releaseId: number;
   existingTag?: NfcTag;
+  /**
+   * Render the UID field as `<form id={linkFormId}>` with no inline Link button,
+   * so a host (the Quick add sheet footer) can place `<button form={linkFormId}>`.
+   */
+  linkFormId?: string;
+  /** Reports whether there's a UID to submit and whether a link is in flight. */
+  onLinkStateChange?: (state: { canLink: boolean; linking: boolean }) => void;
 }
 
 /**
@@ -26,7 +33,12 @@ function tagErrorMessage(e: unknown): string {
   return err?.message ?? String(e);
 }
 
-export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
+export function NfcLinkPanel({
+  releaseId,
+  existingTag,
+  linkFormId,
+  onLinkStateChange,
+}: NfcLinkPanelProps) {
   const { pairTag, unpairTag, updateTagUid, isPairing, isUnpairing, isUpdating } = useNfcTags();
   const [activeTab, setActiveTab] = useState<Tab>("manual");
   const [manualUid, setManualUid] = useState("");
@@ -37,6 +49,11 @@ export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
   const [editing, setEditing] = useState(false);
   const [editUid, setEditUid] = useState("");
   const [confirm, setConfirm] = useState<"replace" | "unlink" | null>(null);
+
+  const canLink = !existingTag && manualUid.trim() !== "";
+  useEffect(() => {
+    onLinkStateChange?.({ canLink, linking: isPairing });
+  }, [canLink, isPairing, onLinkStateChange]);
 
   const isPaired = !!existingTag;
   const listenUrl = existingTag ? buildListenUrl(existingTag.nfc_uid) : "";
@@ -290,16 +307,20 @@ export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
           error={error || undefined}
         >
           <Label htmlFor={`nfc-uid-${releaseId}`}>Tag UID</Label>
-          <div className={styles.inputGroup}>
+          <form
+            id={linkFormId}
+            className={styles.inputGroup}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (manualUid.trim()) handleManualPair();
+            }}
+          >
             <Input
               id={`nfc-uid-${releaseId}`}
               value={manualUid}
               onChange={(e) => {
                 setManualUid(e.target.value);
                 setError("");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && manualUid.trim()) handleManualPair();
               }}
               placeholder="04:01:DA:AE:47:02:89"
               maxLength={23}
@@ -309,15 +330,17 @@ export function NfcLinkPanel({ releaseId, existingTag }: NfcLinkPanelProps) {
               spellCheck={false}
               data-autofocus
             />
-            <Button
-              variant="primary"
-              onClick={handleManualPair}
-              disabled={!manualUid.trim()}
-              loading={isPairing}
-            >
-              Link
-            </Button>
-          </div>
+            {!linkFormId && (
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={!manualUid.trim()}
+                loading={isPairing}
+              >
+                Link
+              </Button>
+            )}
+          </form>
         </FormGroup>
       )}
 

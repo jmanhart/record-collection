@@ -8,6 +8,8 @@ interface LogListenDialogProps {
   releaseId: number;
   title: string;
   artist: string;
+  /** Extra class for the trigger button (e.g. full width in a footer). */
+  triggerClassName?: string;
 }
 
 // datetime-local wants "YYYY-MM-DDTHH:MM" in local time; minute precision
@@ -18,7 +20,7 @@ function toDateTimeLocalValue(date: Date): string {
   )}:${pad(date.getMinutes())}`;
 }
 
-export function LogListenDialog({ releaseId, title, artist }: LogListenDialogProps) {
+export function LogListenDialog({ releaseId, title, artist, triggerClassName }: LogListenDialogProps) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [logging, setLogging] = useState(false);
@@ -49,7 +51,7 @@ export function LogListenDialog({ releaseId, title, artist }: LogListenDialogPro
 
   return (
     <>
-      <Button variant="secondary" onClick={handleOpen}>
+      <Button variant="secondary" onClick={handleOpen} className={triggerClassName}>
         Log listen
       </Button>
 
