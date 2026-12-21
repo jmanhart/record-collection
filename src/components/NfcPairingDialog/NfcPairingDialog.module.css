@@ -17,6 +17,19 @@
 .tagUid {
   font-family: var(--font-mono, monospace);
   color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Read-only value with its text action (Edit / Copy) on the right. */
+.valueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.valueRow > :last-child {
+  flex-shrink: 0;
 }
 
 .instructions {

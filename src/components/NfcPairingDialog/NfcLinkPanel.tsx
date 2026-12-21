@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Scan } from "lucide-react";
-import { Button, CopyField, FormGroup, Input, Label, Modal, Tabs } from "manhart-ui";
+import { Button, FormGroup, Input, Label, Modal, Tabs } from "manhart-ui";
 import { useNfcTags } from "../../hooks/useNfcTags";
 import { normalizeNfcUid, isValidNfcUid, isWebNfcSupported, buildListenUrl } from "../../utils/nfc";
 import type { NfcTag } from "../../services/supabase";
@@ -49,6 +49,7 @@ export function NfcLinkPanel({
   const [editing, setEditing] = useState(false);
   const [editUid, setEditUid] = useState("");
   const [confirm, setConfirm] = useState<"replace" | "unlink" | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const canLink = !existingTag && manualUid.trim() !== "";
   useEffect(() => {
@@ -219,25 +220,40 @@ export function NfcLinkPanel({
           <>
             <FormGroup>
               <Label>Tag UID</Label>
-              <span className={styles.tagUid}>{existingTag.nfc_uid}</span>
+              <div className={styles.valueRow}>
+                <span className={styles.tagUid}>{existingTag.nfc_uid}</span>
+                <Button
+                  variant="tertiary"
+                  size="small"
+                  onClick={() => {
+                    setEditUid(existingTag.nfc_uid);
+                    setError("");
+                    setEditing(true);
+                  }}
+                  aria-label="Edit tag UID"
+                >
+                  Edit
+                </Button>
+              </div>
             </FormGroup>
             <FormGroup hint="Copy this into your tag writer." error={error || undefined}>
-              <Label htmlFor={`nfc-listen-url-${releaseId}`}>Listen URL</Label>
-              <CopyField id={`nfc-listen-url-${releaseId}`} value={listenUrl} mono />
+              <Label>Listen URL</Label>
+              <div className={styles.valueRow}>
+                <span className={styles.tagUid}>{listenUrl}</span>
+                <Button
+                  variant="tertiary"
+                  size="small"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(listenUrl);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  }}
+                  aria-label="Copy listen URL"
+                >
+                  {copied ? "Copied" : "Copy"}
+                </Button>
+              </div>
             </FormGroup>
-            <div>
-              <Button
-                variant="secondary"
-                size="small"
-                onClick={() => {
-                  setEditUid(existingTag.nfc_uid);
-                  setError("");
-                  setEditing(true);
-                }}
-              >
-                Edit tag
-              </Button>
-            </div>
           </>
         )}
 
