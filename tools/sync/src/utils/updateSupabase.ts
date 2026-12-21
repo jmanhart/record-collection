@@ -26,7 +26,7 @@ export async function updateSupabaseRecords(records: DiscogsRecord[]) {
     }
 
     // Fetch existing records to diff against and to preserve known image URLs
-    const { data: existingRecords, error: fetchError } = await supabase
+    const { data: existingRecords, error: fetchError } = await supabaseAdmin
       .from(TABLE_NAME)
       .select("id, release_id, title, artist, supabase_image_url");
 
@@ -120,7 +120,7 @@ export async function updateSupabaseRecords(records: DiscogsRecord[]) {
             continue;
           }
 
-          const { error: updateError } = await supabase
+          const { error: updateError } = await supabaseAdmin
             .from(TABLE_NAME)
             .update({
               supabase_image_url: uploaded.url,
