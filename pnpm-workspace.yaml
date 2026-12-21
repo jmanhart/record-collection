@@ -1,5 +1,16 @@
 packages:
   - "tools/*"
+# Supply-chain hardening (pinned explicitly; don't rely on pnpm version defaults)
+minimumReleaseAge: 4320 # minutes (3 days) before a new version can be installed
+strictDepBuilds: true # fail install on any unreviewed build script
+blockExoticSubdeps: true # transitive deps must come from the registry
+trustPolicy: no-downgrade # reject versions that lost publish provenance/trust
+# Reviewed: legit maintenance releases on older lines, published without provenance.
+# Remove each entry once its line is upgraded (vite → 6.x drops the vite one).
+trustPolicyExclude:
+  - semver@6.3.1
+  - undici-types@6.21.0
+  - vite@5.4.21
 allowBuilds:
   '@sentry/cli': true
   esbuild: true
