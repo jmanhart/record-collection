@@ -9,11 +9,11 @@ These are used by the main React application and the sync tool:
 
 - **`VITE_SUPABASE_URL`** - Your Supabase project URL
   - Format: `https://your-project-id.supabase.co`
-  - Used in: `src/services/supabase.ts`, `src/api/updateSupabase.ts`, sync tool
+  - Used in: `src/services/supabase.ts`, sync tool
   - Where to find: Supabase Dashboard → Settings → API → Project URL
 
 - **`VITE_SUPABASE_ANON_KEY`** - Your Supabase anonymous/public key
-  - Used in: `src/services/supabase.ts`, `src/api/updateSupabase.ts`, sync tool
+  - Used in: `src/services/supabase.ts`, sync tool
   - Where to find: Supabase Dashboard → Settings → API → Project API keys → `anon` `public`
 
 - **`SUPABASE_SERVICE_ROLE_KEY`** - Your Supabase service role key (for admin operations)
@@ -42,10 +42,6 @@ Used for syncing your record collection from Discogs:
 - **`PUBLIC_DISCOGS_API_TOKEN`** - Your Discogs API token
   - Used in: `tools/sync/src/utils/fetchDiscogs.ts`
   - Where to get: https://www.discogs.com/settings/developers → Generate new token
-
-- **`VITE_DISCOGS_TOKEN`** - Discogs API token (for main app)
-  - Used in: `src/api/updateSupabase.ts`
-  - Note: This might be the same as `PUBLIC_DISCOGS_API_TOKEN`
 
 ### Sentry Configuration (Optional, recommended)
 Used for error tracking, tracing, session replay, and structured logs:
