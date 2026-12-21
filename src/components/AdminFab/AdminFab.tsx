@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
 import { Plus, ArrowLeft } from "lucide-react";
 import { Button, Drawer, SearchBar } from "manhart-ui";
 import { useRecords } from "../../hooks/useRecords";
@@ -12,7 +11,6 @@ import styles from "./AdminFab.module.css";
 
 export function AdminFab() {
   const { isAdmin } = useAdminAuth();
-  const { pathname } = useLocation();
   const { records } = useRecords();
   const { getNfcTag } = useNfcTags();
   const [open, setOpen] = useState(false);
@@ -37,8 +35,7 @@ export function AdminFab() {
     setSelectedId(null);
   };
 
-  // /admin has the full table + record drawer; the FAB would only cover it.
-  if (!isAdmin || pathname === "/admin") return null;
+  if (!isAdmin) return null;
 
   return (
     <>
