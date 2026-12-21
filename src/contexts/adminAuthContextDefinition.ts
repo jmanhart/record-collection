@@ -2,9 +2,9 @@ import { createContext } from "react";
 
 export interface AdminAuthValue {
   isAdmin: boolean;
-  isConfigured: boolean;
-  login: (password: string) => boolean;
-  logout: () => void;
+  isLoading: boolean;
+  sendMagicLink: (email: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 export const AdminAuthContext = createContext<AdminAuthValue | null>(null);

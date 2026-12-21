@@ -1,30 +1,42 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "../services/supabase";
 import { AdminAuthContext } from "./adminAuthContextDefinition";
 
-const STORAGE_KEY = "admin-authenticated";
-const GATE_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD;
-
+// Signups are disabled in Supabase Auth, so any session is the owner;
+// RLS (public.is_owner()) is the actual write boundary.
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
-  const [isAdmin, setIsAdmin] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === "true"
-  );
+  const queryClient = useQueryClient();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const login = (password: string): boolean => {
-    if (!GATE_PASSWORD || password !== GATE_PASSWORD) return false;
-    localStorage.setItem(STORAGE_KEY, "true");
-    setIsAdmin(true);
-    return true;
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      setIsAdmin(!!session);
+      setIsLoading(false);
+      // Owner-only rows (e.g. nfc_tags) appear/disappear with the session.
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        queryClient.invalidateQueries();
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [queryClient]);
+
+  const sendMagicLink = async (email: string) => {
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.href },
+    });
+    if (error) throw error;
   };
 
-  const logout = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setIsAdmin(false);
+  const logout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   };
 
   return (
-    <AdminAuthContext.Provider
-      value={{ isAdmin, isConfigured: !!GATE_PASSWORD, login, logout }}
-    >
+    <AdminAuthContext.Provider value={{ isAdmin, isLoading, sendMagicLink, logout }}>
       {children}
     </AdminAuthContext.Provider>
   );

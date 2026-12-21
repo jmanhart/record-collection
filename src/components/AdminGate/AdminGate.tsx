@@ -8,34 +8,29 @@ interface AdminGateProps {
 }
 
 export function AdminGate({ children }: AdminGateProps) {
-  const { isAdmin, isConfigured, login } = useAdminAuth();
-  const [password, setPassword] = useState("");
+  const { isAdmin, isLoading, sendMagicLink } = useAdminAuth();
+  const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [sent, setSent] = useState(false);
 
-  if (!isConfigured) {
-    return (
-      <div className={styles.container}>
-        <div className={styles.box}>
-          <h2>Configuration error</h2>
-          <p className={styles.subtitle}>
-            VITE_ADMIN_PASSWORD is not set for this environment.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return null;
 
   if (isAdmin) {
     return <>{children}</>;
   }
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (login(password)) {
-      setError("");
-    } else {
-      setError("Incorrect password");
-      setPassword("");
+    setIsSending(true);
+    setError("");
+    try {
+      await sendMagicLink(email);
+      setSent(true);
+    } catch {
+      setError("Couldn't send a sign-in link to that email");
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -43,21 +38,29 @@ export function AdminGate({ children }: AdminGateProps) {
     <div className={styles.container}>
       <div className={styles.box}>
         <h2>Admin Access</h2>
-        <p className={styles.subtitle}>Enter the password to continue</p>
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            className={styles.input}
-            autoFocus
-          />
-          {error && <p className={styles.error}>{error}</p>}
-          <Button type="submit" variant="primary">
-            Login
-          </Button>
-        </form>
+        {sent ? (
+          <p className={styles.subtitle}>Check {email} for a sign-in link.</p>
+        ) : (
+          <>
+            <p className={styles.subtitle}>We'll email you a sign-in link</p>
+            <form onSubmit={handleSubmit} className={styles.form}>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                className={styles.input}
+                autoComplete="email"
+                required
+                autoFocus
+              />
+              {error && <p className={styles.error}>{error}</p>}
+              <Button type="submit" variant="primary" disabled={isSending}>
+                {isSending ? "Sending…" : "Send link"}
+              </Button>
+            </form>
+          </>
+        )}
       </div>
     </div>
   );

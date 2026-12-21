@@ -23,14 +23,10 @@ These are used by the main React application and the sync tool:
 
 ### Admin Panel
 
-- **`VITE_ADMIN_PASSWORD`** - Shared password gating the `/admin` route
-  - Used in: `src/components/AdminGate/AdminGate.tsx`
-  - Protects NFC tag pairing and manual listen logging from casual visitors
-  - ⚠️ This is a client-side check only, not real authentication — the
-    value ships in the JS bundle and is recoverable via dev tools. It stops
-    casual stumbling, not a determined attacker. It also does not restrict
-    direct writes to Supabase via the exposed anon key (see `nfc_tags`/`listens`
-    RLS policies, which are intentionally public for the no-auth NFC flow).
+No env var. `/admin` signs in with a Supabase Auth magic link (signups
+disabled; one owner account). RLS allows writes only for that owner — see
+`public.is_owner()` in `supabase/migrations/20261221000000_owner_only_writes.sql`.
+NFC taps log listens anonymously through the `log_nfc_listen(uid)` function.
 
 ### Discogs API Configuration
 Used for syncing your record collection from Discogs:
@@ -84,9 +80,6 @@ Create a `.env` file in the root directory with the following structure:
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here
-
-# Admin Panel
-VITE_ADMIN_PASSWORD=your-shared-admin-password
 
 # Discogs API Configuration
 DISCOGS_USER=your-discogs-username

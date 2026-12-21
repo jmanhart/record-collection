@@ -186,6 +186,13 @@ export const logListen = async (
   }
 };
 
+/** Anonymous NFC tap: logs a listen for a known tag. Returns its release id, or null for an unknown tag. */
+export const logNfcListen = async (nfcUid: string): Promise<number | null> => {
+  const { data, error } = await supabase.rpc("log_nfc_listen", { p_nfc_uid: nfcUid });
+  if (error) throw error;
+  return data as number | null;
+};
+
 export const getListenCount = async (releaseId: number): Promise<number> => {
   const { count, error } = await supabase
     .from("listens")
