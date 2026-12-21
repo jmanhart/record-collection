@@ -127,14 +127,14 @@ export function AdminFab() {
           selected ? (
             // Drawer renders the title in an <h2>: phrasing content only.
             <span className={styles.recordHeader}>
-              <Button
-                variant="tertiary"
-                size="small"
+              <button
+                type="button"
                 className={styles.backButton}
-                iconLeft={<ArrowLeft size={20} />}
                 onClick={() => setSelectedId(null)}
                 aria-label="Back to search"
-              />
+              >
+                <ArrowLeft size={20} />
+              </button>
               {selected.supabase_image_url ? (
                 <img className={styles.headerCover} src={selected.supabase_image_url} alt="" />
               ) : (
