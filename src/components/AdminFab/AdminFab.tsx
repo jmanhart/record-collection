@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Plus, ArrowLeft, Check } from "lucide-react";
-import { Button, Drawer, List, ListRow, Pill, SearchBar } from "manhart-ui";
+import { Button, DataTable, Drawer, Pill, SearchBar, type DataTableColumn } from "manhart-ui";
 import { useRecords } from "../../hooks/useRecords";
 import { useNfcTags } from "../../hooks/useNfcTags";
 import { useAdminAuth } from "../../hooks/useAdminAuth";
@@ -60,46 +60,51 @@ export function AdminFab() {
 
   if (!isAdmin) return null;
 
-  const renderRow = (record: Record) => {
-    const linked = hasNfcTag(record.id);
-    // created_at is a UTC timestamp without zone; mark it UTC before parsing.
-    const synced = record.created_at ? Date.parse(`${record.created_at}Z`) : NaN;
-    return (
-      <ListRow
-        key={record.id}
-        variant="dense"
-        className={linked ? styles.row : `${styles.row} ${styles.rowUnlinked}`}
-        start={
-          record.supabase_image_url ? (
-            <img className={styles.cover} src={record.supabase_image_url} alt="" loading="lazy" />
-          ) : (
-            <span className={styles.cover} aria-hidden />
-          )
-        }
-        title={
-          // Stretched over the whole row (see .rowButton) so the row is one tap target
-          // with real button semantics.
-          <button className={styles.rowButton} onClick={() => setSelectedId(record.id)}>
-            {record.title}
-          </button>
-        }
-        description={
-          Number.isNaN(synced)
-            ? record.artist
-            : `${record.artist} · synced ${syncedFormat.format(synced)}`
-        }
-        end={
-          linked ? (
-            <Check size={16} className={styles.linkedIcon} aria-label="NFC linked" />
-          ) : (
-            <Pill size="small" tone="warning" interactive={false}>
-              No NFC
-            </Pill>
-          )
-        }
-      />
-    );
-  };
+  const columns: DataTableColumn<Record>[] = [
+    {
+      key: "record",
+      header: "Record",
+      cell: (record) => {
+        // created_at is a UTC timestamp without zone; mark it UTC before parsing.
+        const synced = record.created_at ? Date.parse(`${record.created_at}Z`) : NaN;
+        return (
+          <div>
+            <div className={styles.recordTitle}>{record.title}</div>
+            <div className={styles.recordMeta}>
+              {Number.isNaN(synced)
+                ? record.artist
+                : `${record.artist} · synced ${syncedFormat.format(synced)}`}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: "nfc",
+      header: "NFC",
+      align: "end",
+      width: 88,
+      cell: (record) =>
+        hasNfcTag(record.id) ? (
+          <Check size={16} className={styles.linkedIcon} aria-label="NFC linked" />
+        ) : (
+          <Pill size="small" tone="warning" interactive={false}>
+            No NFC
+          </Pill>
+        ),
+    },
+  ];
+
+  const renderTable = (rows: Record[], label: string) => (
+    <DataTable<Record>
+      aria-label={label}
+      size="small"
+      columns={columns}
+      rows={rows}
+      rowKey="id"
+      onRowClick={(record) => setSelectedId(record.id)}
+    />
+  );
 
   return (
     <>
@@ -175,7 +180,7 @@ export function AdminFab() {
                     ? `No records match "${search.trim()}"`
                     : `${results.length}${results.length === MAX_RESULTS ? "+" : ""} matches`}
                 </p>
-                {results.length > 0 && <List>{results.map(renderRow)}</List>}
+                {results.length > 0 && renderTable(results, "Search results")}
               </section>
             ) : (
               <section aria-label="Records without NFC">
@@ -184,7 +189,7 @@ export function AdminFab() {
                     ? "Every record has an NFC tag."
                     : `Needs NFC · ${unlinked.length}, newest first`}
                 </p>
-                {unlinked.length > 0 && <List>{unlinked.map(renderRow)}</List>}
+                {unlinked.length > 0 && renderTable(unlinked, "Records without NFC")}
               </section>
             )}
           </div>

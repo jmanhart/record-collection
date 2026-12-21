@@ -56,42 +56,13 @@
   color: var(--text-tertiary);
 }
 
-/* Stretched-button pattern: the title button's ::after covers the row, so the
-   whole ListRow is one tap target with native button semantics. */
-.row {
-  position: relative;
+.recordTitle {
+  color: var(--text-primary);
 }
 
-.rowButton {
-  all: unset;
-  cursor: pointer;
-}
-
-.rowButton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-.rowButton:focus-visible::after {
-  outline: 2px solid var(--text-primary);
-  outline-offset: -2px;
-  border-radius: 4px;
-}
-
-/* Unlinked rows get an accent edge so they stand out in mixed search results. */
-.rowUnlinked {
-  box-shadow: inset 3px 0 0 var(--warning);
-}
-
-.cover {
-  display: block;
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
-  object-fit: cover;
-  background: var(--surface200);
-  flex-shrink: 0;
+.recordMeta {
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
 }
 
 .linkedIcon {
