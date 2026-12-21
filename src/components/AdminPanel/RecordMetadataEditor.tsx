@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { Star, X } from "lucide-react";
+import { X } from "lucide-react";
+import { Button, FormGroup, Input, Label, Pill, Select, Switch } from "manhart-ui";
 import { useRecords } from "../../hooks/useRecords";
 import { useTagOptions } from "../../hooks/useTagOptions";
 import { usePurchaseLocationOptions } from "../../hooks/usePurchaseLocationOptions";
-import { Select } from "../common/Select";
-import { Button } from "../Button/Button";
 import type { Record } from "../../types/Record";
 import styles from "./RecordMetadataEditor.module.css";
 
@@ -85,48 +84,42 @@ export function RecordMetadataEditor({ record }: RecordMetadataEditorProps) {
 
   return (
     <div className={styles.container}>
-      <div className={styles.field}>
-        <button
-          className={`${styles.favoriteButton} ${
-            record.is_favorite ? styles.favoriteActive : ""
-          }`}
-          onClick={toggleFavorite}
-          type="button"
-        >
-          <Star size={16} fill={record.is_favorite ? "currentColor" : "none"} />
-          Favorite
-        </button>
-      </div>
+      <Switch
+        label="Favorite"
+        checked={!!record.is_favorite}
+        onChange={toggleFavorite}
+      />
 
-      <div className={styles.field}>
-        <label className={styles.label}>Acquired</label>
-        <input
+      <FormGroup>
+        <Label htmlFor="meta-acquired">Acquired</Label>
+        <Input
+          id="meta-acquired"
           type="date"
-          className={styles.dateInput}
+          size="small"
           value={dateInput}
           onChange={(e) => setDateInput(e.target.value)}
           onBlur={commitDate}
         />
-      </div>
+      </FormGroup>
 
-      <div className={styles.field}>
-        <label className={styles.label}>Purchase location</label>
+      <FormGroup>
+        <Label htmlFor="meta-location">Purchase location</Label>
         {addingLocation ? (
           <div className={styles.inlineAdd}>
-            <input
-              type="text"
-              className={styles.textInput}
+            <Input
+              id="meta-location"
+              size="small"
               value={newLocationName}
               onChange={(e) => setNewLocationName(e.target.value)}
               placeholder="New location name"
               autoFocus
             />
-            <Button variant="ghost" size="sm" onClick={handleAddLocation}>
+            <Button variant="primary" size="small" onClick={handleAddLocation}>
               Add
             </Button>
             <Button
-              variant="ghost"
-              size="sm"
+              variant="secondary"
+              size="small"
               onClick={() => {
                 setAddingLocation(false);
                 setNewLocationName("");
@@ -137,6 +130,8 @@ export function RecordMetadataEditor({ record }: RecordMetadataEditorProps) {
           </div>
         ) : (
           <Select
+            id="meta-location"
+            size="small"
             value={record.purchase_location ?? ""}
             onChange={handleLocationChange}
             options={[
@@ -146,29 +141,30 @@ export function RecordMetadataEditor({ record }: RecordMetadataEditorProps) {
             ]}
           />
         )}
-      </div>
+      </FormGroup>
 
-      <div className={styles.field}>
-        <label className={styles.label}>Tags</label>
-        <div className={styles.chips}>
-          {(record.tags ?? []).map((tag) => (
-            <span key={tag} className={styles.chip}>
-              {tag}
-              <button
-                className={styles.chipRemove}
+      <FormGroup>
+        <Label htmlFor="meta-tag">Tags</Label>
+        {(record.tags ?? []).length > 0 && (
+          <div className={styles.chips}>
+            {(record.tags ?? []).map((tag) => (
+              <Pill
+                key={tag}
+                as="button"
+                size="small"
                 onClick={() => handleRemoveTag(tag)}
-                type="button"
                 aria-label={`Remove tag ${tag}`}
+                title={`Remove ${tag}`}
               >
-                <X size={12} />
-              </button>
-            </span>
-          ))}
-        </div>
+                {tag} <X size={12} aria-hidden />
+              </Pill>
+            ))}
+          </div>
+        )}
         <div className={styles.inlineAdd}>
-          <input
-            type="text"
-            className={styles.textInput}
+          <Input
+            id="meta-tag"
+            size="small"
             list="tag-options-list"
             value={newTagName}
             onChange={(e) => setNewTagName(e.target.value)}
@@ -185,11 +181,11 @@ export function RecordMetadataEditor({ record }: RecordMetadataEditorProps) {
               <option key={o.id} value={o.name} />
             ))}
           </datalist>
-          <Button variant="ghost" size="sm" onClick={handleAddTag}>
+          <Button variant="secondary" size="small" onClick={handleAddTag}>
             Add
           </Button>
         </div>
-      </div>
+      </FormGroup>
     </div>
   );
 }
