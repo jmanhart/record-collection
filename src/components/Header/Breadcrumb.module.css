@@ -4,7 +4,7 @@
   left: 3.5em;
   transform: translateY(-50%);
   cursor: pointer;
-  z-index: 1001;
+  z-index: 902; /* below manhart-ui overlays (1000) */
 }
 
 .breadcrumb:hover {

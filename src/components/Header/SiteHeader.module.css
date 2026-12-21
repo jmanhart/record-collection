@@ -6,7 +6,7 @@
   right: 0;
   width: 100%;
   min-height: 65px;
-  z-index: 1000;
+  z-index: 901; /* below manhart-ui overlays (1000) */
   background-color: var(--surface000);
   border-bottom: 1px solid var(--divider);
 }
@@ -74,7 +74,7 @@
     display: none;
     flex-direction: column;
     gap: 0.5em;
-    z-index: 9999;
+    z-index: 949; /* below manhart-ui overlays (1000) */
   }
 
   .menu.open {

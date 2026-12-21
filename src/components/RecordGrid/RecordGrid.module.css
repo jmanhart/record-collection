@@ -161,7 +161,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 901; /* below manhart-ui overlays (1000) */
 }
 
 .modalContent {

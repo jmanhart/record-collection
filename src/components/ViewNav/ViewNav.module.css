@@ -7,7 +7,7 @@
   position: fixed;
   top: 1rem;
   right: 1rem;
-  z-index: 10000;
+  z-index: 950; /* below manhart-ui overlays (1000) */
   display: flex;
   gap: 0.5rem;
 }
