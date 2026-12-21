@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+import "manhart-ui/tokens.css";
+import "manhart-ui/components.css";
 import "./index.css";
 import "./styles/global.css";
 import { initSentry } from "./config/sentry";

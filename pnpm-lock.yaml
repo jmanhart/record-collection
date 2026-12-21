@@ -35,6 +35,9 @@ importers:
       lucide-react:
         specifier: ^0.341.0
         version: 0.341.0(react@18.3.1)
+      manhart-ui:
+        specifier: github:jmanhart/manhart-ui#584b1caf7454
+        version: https://codeload.github.com/jmanhart/manhart-ui/tar.gz/584b1caf7454f3bd03dbafc88492f51a41e75230(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -2343,6 +2346,13 @@ packages:
   magic-string@0.30.8:
     resolution: {integrity: sha512-ISQTe55T2ao7XtlAStud6qwYPZjE4GK1S/BeVPus4jrq6JuOnQ00YKQC581RWhR122W7msZV263KzVeLoqidyQ==}
     engines: {node: '>=12'}
+
+  manhart-ui@https://codeload.github.com/jmanhart/manhart-ui/tar.gz/584b1caf7454f3bd03dbafc88492f51a41e75230:
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/jmanhart/manhart-ui/tar.gz/584b1caf7454f3bd03dbafc88492f51a41e75230}
+    version: 0.62.1
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
 
   markdown-extensions@2.0.0:
     resolution: {integrity: sha512-o5vL7aDWatOTX8LzaS1WMoaoxIiLRQJuIKKe2wAw6IeULDHaqbiqiggmx+pKvZDb1Sj+pE46Sn1T7lCqfFtg1Q==}
@@ -5277,6 +5287,11 @@ snapshots:
   magic-string@0.30.8:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  manhart-ui@https://codeload.github.com/jmanhart/manhart-ui/tar.gz/584b1caf7454f3bd03dbafc88492f51a41e75230(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+    dependencies:
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
 
   markdown-extensions@2.0.0: {}
 

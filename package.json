@@ -37,6 +37,7 @@
     "cytoscape-fcose": "^2.2.0",
     "framer-motion": "^13.4.0",
     "lucide-react": "^0.341.0",
+    "manhart-ui": "github:jmanhart/manhart-ui#584b1caf7454",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.30.0",

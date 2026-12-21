@@ -251,7 +251,9 @@ img {
  *  BUTTONS
  * =========================================== */
 
-button {
+/* :where() keeps these at zero specificity and skips manhart-ui (.mui-*)
+   buttons, which size and colour themselves from tokens. */
+:where(button:not([class*="mui-"])) {
   color: inherit;
   background: none;
   font-size: 100%;
@@ -264,12 +266,12 @@ button {
   font-family: inherit;
 }
 
-button:hover {
+:where(button:not([class*="mui-"])):hover {
   background-color: var(--surface300);
 }
 
-button:focus,
-button:active {
+:where(button:not([class*="mui-"])):focus,
+:where(button:not([class*="mui-"])):active {
   background-color: transparent;
   outline: none;
 }
