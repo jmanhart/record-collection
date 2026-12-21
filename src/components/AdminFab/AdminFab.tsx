@@ -4,7 +4,7 @@ import { Button, Drawer, List, ListRow, Pill, SearchBar } from "manhart-ui";
 import { useRecords } from "../../hooks/useRecords";
 import { useNfcTags } from "../../hooks/useNfcTags";
 import { useAdminAuth } from "../../hooks/useAdminAuth";
-import { NfcPairingDialog } from "../NfcPairingDialog/NfcPairingDialog";
+import { NfcLinkPanel } from "../NfcPairingDialog/NfcLinkPanel";
 import { LogListenDialog } from "../LogListenDialog/LogListenDialog";
 import { TIMEZONE } from "../../utils/timezone";
 import type { Record } from "../../types/Record";
@@ -120,11 +120,25 @@ export function AdminFab() {
             >
               Back to search
             </Button>
-            <p className={styles.detailTitle}>
-              {selected.artist} — {selected.title}
-            </p>
-            <div className={styles.actions}>
-              <NfcPairingDialog releaseId={selected.id} existingTag={getNfcTag(selected.id)} />
+            <div className={styles.detailHeader}>
+              {selected.supabase_image_url ? (
+                <img className={styles.detailCover} src={selected.supabase_image_url} alt="" />
+              ) : (
+                <span className={styles.detailCover} aria-hidden />
+              )}
+              <div>
+                <p className={styles.detailTitle}>{selected.title}</p>
+                <p className={styles.detailArtist}>{selected.artist}</p>
+              </div>
+            </div>
+            {/* Inline, not a dialog: paste UID → Link → copy the listen URL,
+                all on this screen. Keyed so switching records resets it. */}
+            <NfcLinkPanel
+              key={selected.id}
+              releaseId={selected.id}
+              existingTag={getNfcTag(selected.id)}
+            />
+            <div className={styles.listenRow}>
               <LogListenDialog
                 releaseId={selected.id}
                 title={selected.title}
