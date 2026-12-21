@@ -28,7 +28,6 @@
     "restore:execute": "node scripts/restore.cjs --execute"
   },
   "dependencies": {
-    "@radix-ui/react-dialog": "^1.0.5",
     "@radix-ui/react-dropdown-menu": "^2.0.6",
     "@sentry/react": "^9.45.0",
     "@supabase/supabase-js": "^2.39.8",

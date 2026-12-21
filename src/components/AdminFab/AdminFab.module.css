@@ -1,11 +1,11 @@
+/* The sheet itself is manhart-ui's bottom Drawer; only the FAB and the
+   result list are styled here. */
+
 .fab {
   position: fixed;
   bottom: 1.5rem;
   right: 1.5rem;
-  z-index: 9999;
-  /* Radix modal dialogs set pointer-events: none on body while open;
-     keep the FAB clickable so the X can close the menu */
-  pointer-events: auto;
+  z-index: 50;
 
   width: 56px;
   height: 56px;
@@ -28,8 +28,7 @@
   background: var(--text-secondary);
 }
 
-/* Higher specificity than the global button:focus/:active reset,
-   which otherwise clears the background when the dialog returns focus */
+/* Beats the global button :focus/:active reset */
 .fab:focus,
 .fab:active {
   background: var(--inverse);
@@ -45,91 +44,16 @@
   }
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 100;
-  animation: fadeIn 0.15s ease;
-}
-
-.content {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: var(--surface100);
-  border-top: 1px solid var(--divider);
-  border-radius: 16px 16px 0 0;
-  padding: 1.25rem;
-  height: 80vh;
-  max-height: 80vh;
+.searchView {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  z-index: 101;
-  box-sizing: border-box;
-  animation: slideUp 0.2s ease;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.backButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: auto;
-  width: auto;
-  border-radius: 0;
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 0.95rem;
-  white-space: nowrap;
-  cursor: pointer;
-  padding: 0;
-}
-
-.backButton:hover {
-  color: var(--text-primary);
-}
-
-.closeButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: auto;
-  width: auto;
-  border-radius: 50%;
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 0.25rem;
-}
-
-.closeButton:hover {
-  color: var(--text-primary);
 }
 
 .results {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  border: 2px solid var(--divider);
+  border: 1px solid var(--divider);
   border-radius: 8px;
 }
 
@@ -175,6 +99,7 @@
 .detail {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 1rem;
 }
 
@@ -187,14 +112,4 @@
 .actions {
   display: flex;
   gap: 0.5rem;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes slideUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
 }
