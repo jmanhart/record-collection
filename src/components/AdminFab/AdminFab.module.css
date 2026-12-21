@@ -109,8 +109,9 @@
   align-self: stretch;
 }
 
-.detail > :first-child {
-  align-self: flex-start;
+/* Icon-only back button in the Drawer header; pull it flush with the edge. */
+.backButton {
+  margin-left: -0.5rem;
 }
 
 .detailHeader {

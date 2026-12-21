@@ -109,17 +109,28 @@ export function AdminFab() {
         </button>
       )}
 
-      <Drawer open={open} onClose={close} side="bottom" size="lg" title="Quick add">
-        {selected ? (
-          <div className={styles.detail}>
+      <Drawer
+        open={open}
+        onClose={close}
+        side="bottom"
+        size="lg"
+        title={
+          selected ? (
             <Button
               variant="tertiary"
               size="small"
-              iconLeft={<ArrowLeft size={16} />}
+              className={styles.backButton}
+              iconLeft={<ArrowLeft size={20} />}
               onClick={() => setSelectedId(null)}
-            >
-              Back to search
-            </Button>
+              aria-label="Back to search"
+            />
+          ) : (
+            "Quick add"
+          )
+        }
+      >
+        {selected ? (
+          <div className={styles.detail}>
             <div className={styles.detailHeader}>
               {selected.supabase_image_url ? (
                 <img className={styles.detailCover} src={selected.supabase_image_url} alt="" />
