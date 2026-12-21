@@ -24,7 +24,6 @@
     "tools:dev": "pnpm --filter discogs-supabase-sync run dev",
     "article:new": "node scripts/newArticle.js",
     "backup": "node scripts/backup.cjs",
-    "backup:push": "node scripts/backup.cjs --push",
     "restore": "node scripts/restore.cjs",
     "restore:execute": "node scripts/restore.cjs --execute"
   },

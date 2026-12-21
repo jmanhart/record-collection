@@ -1,5 +1,4 @@
 {
-  "crons": [{ "path": "/api/backup", "schedule": "0 7 * * 0" }],
   "headers": [
     {
       "source": "/(.*)",

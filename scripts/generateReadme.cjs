@@ -55,7 +55,6 @@ async function generateReadme() {
     "| `pnpm run sync:readme` | Regenerate this README with album covers |",
     "| `pnpm run sync:all` | Run discogs + readme syncs |",
     "| `pnpm run backup` | Backup all tables locally to `backups/` |",
-    "| `pnpm run backup:push` | Backup locally + push to GitHub backup repo |",
     "| `pnpm run restore` | Dry-run restore (prints plan, no changes) |",
     "| `pnpm run restore:execute` | Restore from most recent backup |",
     "| `pnpm run article:new` | Scaffold a new MDX article |",

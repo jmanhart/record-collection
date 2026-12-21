@@ -1,7 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
 require("dotenv").config();
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
@@ -91,7 +90,6 @@ function generateRestoreSql(tableData) {
 
 async function backup() {
   const args = process.argv.slice(2);
-  const pushFlag = args.includes("--push");
   const dirIndex = args.indexOf("--dir");
   const today = new Date().toISOString().split("T")[0];
   const outputDir =
@@ -141,63 +139,6 @@ async function backup() {
 
   console.log(`\nBackup written to: ${outputDir}`);
   console.log(`Total: ${totalRows} rows`);
-
-  // Push to GitHub if requested
-  if (pushFlag) {
-    const backupRepo = process.env.BACKUP_REPO;
-    const githubToken = process.env.BACKUP_GITHUB_TOKEN;
-
-    if (!backupRepo || !githubToken) {
-      throw new Error("Missing BACKUP_REPO or BACKUP_GITHUB_TOKEN env vars for --push");
-    }
-
-    const tmpDir = path.join(require("os").tmpdir(), `record-backup-${Date.now()}`);
-    const repoUrl = `https://${githubToken}@github.com/${backupRepo}.git`;
-
-    console.log("\nPushing to GitHub...");
-    try {
-      execSync(`git clone --depth 1 ${repoUrl} "${tmpDir}"`, { stdio: "pipe" });
-
-      // Copy backup files to repo
-      const destDataDir = path.join(tmpDir, "data");
-      fs.mkdirSync(destDataDir, { recursive: true });
-
-      for (const [tableName] of tableData) {
-        fs.copyFileSync(
-          path.join(dataDir, `${tableName}.json`),
-          path.join(destDataDir, `${tableName}.json`)
-        );
-      }
-      fs.copyFileSync(
-        path.join(outputDir, "restore.sql"),
-        path.join(tmpDir, "restore.sql")
-      );
-      fs.copyFileSync(
-        path.join(outputDir, "manifest.json"),
-        path.join(tmpDir, "manifest.json")
-      );
-
-      const countSummary = Object.entries(counts)
-        .map(([t, c]) => `${t}: ${c}`)
-        .join(", ");
-      const commitMsg = `Backup ${manifest.timestamp} \u2014 ${totalRows} rows (${countSummary})`;
-
-      execSync("git add -A", { cwd: tmpDir, stdio: "pipe" });
-      execSync(`git commit -m "${commitMsg}"`, { cwd: tmpDir, stdio: "pipe" });
-      execSync("git push", { cwd: tmpDir, stdio: "pipe" });
-
-      console.log("Pushed successfully!");
-
-      // Cleanup
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    } catch (err) {
-      // Cleanup on error
-      if (fs.existsSync(tmpDir)) {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
-      }
-      throw err;
-    }
-  }
 }
 
 backup().catch((err) => {

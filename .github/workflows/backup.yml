@@ -1,0 +1,50 @@
+name: Weekly Supabase Backup
+
+on:
+  schedule:
+    - cron: '0 7 * * 0' # Sundays 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out backup repo
+        uses: actions/checkout@v4
+        with:
+          repository: jmanhart/record-collection-backups
+          token: ${{ secrets.BACKUP_GITHUB_TOKEN }} # fine-grained PAT: contents rw on the backups repo only
+          path: backup-repo
+
+      - uses: pnpm/action-setup@v4 # version from package.json packageManager
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Dump tables into backup repo
+        run: node scripts/backup.cjs --dir backup-repo
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      - name: Commit and push
+        working-directory: backup-repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes since last backup"
+            exit 0
+          fi
+          git commit -m "Backup $(jq -r .timestamp manifest.json) — $(jq -r .totalRows manifest.json) rows"
+          git push
