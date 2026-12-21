@@ -5,6 +5,9 @@ on:
     - cron: '0 17 * * *' # Daily at 9am PST
   workflow_dispatch: # Allow manual trigger
 
+permissions:
+  contents: read
+
 env:
   SENTRY_CRONS_URL: https://o4508215900766208.ingest.us.sentry.io/api/4509834064166912/cron/sync-discogs-collection/8083211186186ef765078486adc736af/
 
@@ -20,7 +23,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
