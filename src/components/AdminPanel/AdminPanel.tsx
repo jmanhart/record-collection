@@ -129,10 +129,9 @@ export function AdminPanel() {
   const columns: DataTableColumn<Row>[] = [
     {
       key: "favorite",
-      header: <Star size={14} aria-label="Favorite" />,
+      header: <Star size={16} aria-label="Favorite" />,
       sortable: true,
-      align: "center",
-      width: 80,
+      width: "1%",
       cell: ({ record }) =>
         record.is_favorite ? (
           <Star size={16} fill="currentColor" className={styles.favorite} aria-label="Favorite" />
@@ -259,6 +258,7 @@ export function AdminPanel() {
       </div>
 
       <DataTable<Row>
+        className={styles.table}
         aria-label="Records"
         columns={columns}
         rows={pageRows}

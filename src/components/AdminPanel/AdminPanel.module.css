@@ -93,6 +93,15 @@
   max-width: 22ch;
 }
 
+/* Star column: shrink to the header's star + sort arrow, and line the row
+   stars up under the header star. */
+.table :is(th, td):first-child {
+  padding-inline: var(--space-3) var(--space-1);
+}
+
+.table td:first-child svg {
+  display: block;
+}
 .favorite {
   color: var(--text-primary);
 }
