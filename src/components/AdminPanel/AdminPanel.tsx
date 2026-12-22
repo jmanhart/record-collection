@@ -25,7 +25,7 @@ import { formatRuntimeCompact } from "../../utils/formatDuration";
 import type { Record } from "../../types/Record";
 import styles from "./AdminPanel.module.css";
 
-type SortKey = "artist" | "listens" | "nfc" | "favorite" | "location" | "acquired";
+type SortKey = "title" | "artist" | "listens" | "nfc" | "favorite" | "location" | "acquired";
 type Filter = "all" | "nfc-unlinked" | "missing-duration";
 
 const DEFAULT_SORT: TableSort = { key: "artist", direction: "asc" };
@@ -91,6 +91,8 @@ export function AdminPanel() {
     const key = sort.key as SortKey;
     const compare = (a: Row, b: Row): number => {
       switch (key) {
+        case "title":
+          return a.record.title.localeCompare(b.record.title);
         case "artist":
           return a.record.artist.localeCompare(b.record.artist);
         case "listens":
@@ -126,14 +128,24 @@ export function AdminPanel() {
 
   const columns: DataTableColumn<Row>[] = [
     {
-      key: "artist",
-      header: "Record",
+      key: "title",
+      header: "Title",
       sortable: true,
       cell: ({ record }) => (
-        <div>
-          <div className={styles.recordArtist}>{record.artist}</div>
-          <div className={styles.recordTitle}>{record.title}</div>
-        </div>
+        <span className={styles.truncate} title={record.title}>
+          {record.title}
+        </span>
+      ),
+    },
+    {
+      key: "artist",
+      header: "Artist",
+      sortable: true,
+      tone: "muted",
+      cell: ({ record }) => (
+        <span className={`${styles.truncate} ${styles.truncateArtist}`} title={record.artist}>
+          {record.artist}
+        </span>
       ),
     },
     { key: "listens", header: "Listens", sortable: true, align: "end", width: 96, mono: true },
@@ -269,6 +281,7 @@ export function AdminPanel() {
         pageSize={pageSize}
         pageSizeOptions={PAGE_SIZES}
         onPageSizeChange={setPageSize}
+        size="small"
         aria-label="Records pages"
       />
 

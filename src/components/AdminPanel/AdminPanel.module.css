@@ -80,13 +80,17 @@
   min-width: 240px;
 }
 
-.recordArtist {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+/* Long titles/artists end in "…"; the full name is in the title tooltip. */
+.truncate {
+  display: block;
+  max-width: 32ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.recordTitle {
-  color: var(--text-primary);
+.truncateArtist {
+  max-width: 22ch;
 }
 
 .favorite {
@@ -95,6 +99,15 @@
 
 .pagination {
   margin-top: 1rem;
+}
+
+/* index.css styles bare p / ul li (1.2rem, hanging indent); let the kit's
+   own sizing through instead. */
+.pagination :where(p, li) {
+  font-size: inherit;
+  line-height: inherit;
+  padding-left: 0;
+  text-indent: 0;
 }
 
 .drawerBody {
