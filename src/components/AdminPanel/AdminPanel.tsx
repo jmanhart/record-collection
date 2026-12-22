@@ -128,6 +128,17 @@ export function AdminPanel() {
 
   const columns: DataTableColumn<Row>[] = [
     {
+      key: "favorite",
+      header: "Fav",
+      sortable: true,
+      align: "center",
+      width: 80,
+      cell: ({ record }) =>
+        record.is_favorite ? (
+          <Star size={16} fill="currentColor" className={styles.favorite} aria-label="Favorite" />
+        ) : null,
+    },
+    {
       key: "title",
       header: "Title",
       sortable: true,
@@ -148,26 +159,6 @@ export function AdminPanel() {
         </span>
       ),
     },
-    { key: "listens", header: "Listens", sortable: true, align: "end", width: 96, mono: true },
-    {
-      key: "nfc",
-      header: "NFC",
-      sortable: true,
-      align: "center",
-      width: 80,
-      cell: ({ nfc }) => (nfc ? <Check size={16} aria-label="Linked" /> : null),
-    },
-    {
-      key: "favorite",
-      header: "Fav",
-      sortable: true,
-      align: "center",
-      width: 80,
-      cell: ({ record }) =>
-        record.is_favorite ? (
-          <Star size={16} fill="currentColor" className={styles.favorite} aria-label="Favorite" />
-        ) : null,
-    },
     {
       key: "location",
       header: "Location",
@@ -183,6 +174,15 @@ export function AdminPanel() {
       tone: "muted",
       width: 140,
       cell: ({ record }) => (record.acquired_at ? formatDateOnly(record.acquired_at) : "—"),
+    },
+    { key: "listens", header: "Listens", sortable: true, align: "end", width: 96, mono: true },
+    {
+      key: "nfc",
+      header: "NFC",
+      sortable: true,
+      align: "center",
+      width: 80,
+      cell: ({ nfc }) => (nfc ? <Check size={16} aria-label="Linked" /> : null),
     },
   ];
 
