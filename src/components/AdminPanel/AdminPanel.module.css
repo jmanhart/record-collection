@@ -94,7 +94,7 @@
 }
 
 .favorite {
-  color: #f5b400;
+  color: var(--text-primary);
 }
 
 .pagination {

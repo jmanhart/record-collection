@@ -129,7 +129,7 @@ export function AdminPanel() {
   const columns: DataTableColumn<Row>[] = [
     {
       key: "favorite",
-      header: "Fav",
+      header: <Star size={14} aria-label="Favorite" />,
       sortable: true,
       align: "center",
       width: 80,
