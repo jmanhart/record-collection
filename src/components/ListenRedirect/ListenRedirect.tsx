@@ -1,36 +1,41 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { logNfcListen } from "../../services/supabase";
-import { useRecords } from "../../hooks/useRecords";
-import { slugify } from "../../utils/slugify";
+import type { LoggedListenState } from "../ListenLoggedModal/ListenLoggedModal";
 
 export function ListenRedirect() {
   const { uid } = useParams();
   const navigate = useNavigate();
-  const { records, isLoading: isLoadingRecords } = useRecords();
-  const [releaseId, setReleaseId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
   const [error, setError] = useState("");
+  // StrictMode re-runs effects in dev; a ref survives that, so one tap logs one listen.
+  const loggedUid = useRef<string | null>(null);
 
-  // Log the listen once per uid; the server resolves the tag.
+  // Log the listen once per uid (the server resolves the tag), then land on the
+  // timeline, which shows the "Listen logged" modal from the router state.
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || loggedUid.current === uid) return;
+    loggedUid.current = uid;
+    const loggedAt = new Date().toISOString();
     logNfcListen(uid)
-      .then((id) => (id === null ? setError("Unknown NFC tag.") : setReleaseId(id)))
+      .then(async (releaseId) => {
+        if (releaseId === null) {
+          setError("Unknown NFC tag.");
+          return;
+        }
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["listens"] }),
+          queryClient.invalidateQueries({ queryKey: ["listen-count", releaseId] }),
+        ]);
+        const state: LoggedListenState = { loggedListen: { releaseId, loggedAt } };
+        navigate("/?view=timeline", { replace: true, state });
+      })
       .catch((err) => {
         console.error(err);
         setError("Couldn't log this listen.");
       });
-  }, [uid]);
-
-  useEffect(() => {
-    if (releaseId === null || isLoadingRecords) return;
-    const record = records.find((r) => r.id === releaseId);
-    if (record) {
-      navigate(`/${slugify(record.artist)}/${slugify(record.title)}`, { replace: true });
-    } else {
-      setError("Record not found.");
-    }
-  }, [releaseId, records, isLoadingRecords, navigate]);
+  }, [uid, navigate, queryClient]);
 
   if (error) {
     return <div style={{ padding: "2rem", textAlign: "center" }}>{error}</div>;
