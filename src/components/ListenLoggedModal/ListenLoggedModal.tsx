@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Modal } from "manhart-ui";
 import { useRecords } from "../../hooks/useRecords";
@@ -21,11 +21,20 @@ const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "
  * "Listen logged" celebration shown on the timeline after an NFC tap. Driven by
  * router state so it shows once: dismissing clears the state, so back/forward
  * and reloads don't bring it back.
+ *
+ * Dev only: `?previewListen=<releaseId>` opens it without logging anything.
  */
 export function ListenLoggedModal() {
   const location = useLocation();
   const navigate = useNavigate();
-  const logged = isLoggedListenState(location.state) ? location.state.loggedListen : null;
+  const [searchParams] = useSearchParams();
+  const [previewAt] = useState(() => new Date().toISOString());
+  const previewId = import.meta.env.DEV ? Number(searchParams.get("previewListen")) || null : null;
+  const logged = isLoggedListenState(location.state)
+    ? location.state.loggedListen
+    : previewId !== null
+      ? { releaseId: previewId, loggedAt: previewAt }
+      : null;
 
   const { records } = useRecords();
   const record = logged ? records.find((r) => r.id === logged.releaseId) : undefined;
@@ -36,8 +45,11 @@ export function ListenLoggedModal() {
   });
   const [imageFailed, setImageFailed] = useState(false);
 
-  const dismiss = () =>
-    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  const dismiss = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete("previewListen");
+    navigate({ pathname: location.pathname, search: `?${params}` }, { replace: true, state: null });
+  };
 
   // Wait for the record so the modal opens complete instead of popping in empty.
   const open = logged !== null && record !== undefined;
