@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/react";
 import { RecordGrid } from "./components/RecordGrid/RecordGrid";
 import { RecordDetail } from "./components/RecordDetail/RecordDetail";
 import { ListenRedirect } from "./components/ListenRedirect/ListenRedirect";
+import { ListenLoggedModal } from "./components/ListenLoggedModal/ListenLoggedModal";
 import { Testing } from "./components/Testing/Testing";
 import { AdminGate } from "./components/AdminGate/AdminGate";
 import { AdminPanel } from "./components/AdminPanel/AdminPanel";
@@ -76,6 +77,7 @@ function RecordList() {
       />
       {isCollection && <ViewNav />}
       {isCollection && view === "grid" && <AlphabetIndicator records={records || []} />}
+      <ListenLoggedModal />
       <div className="container">
         <main className="main">
           {activeTab === "collection" ? (
