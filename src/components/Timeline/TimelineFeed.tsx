@@ -396,15 +396,13 @@ export function TimelineFeed({ search }: TimelineFeedProps) {
           );
         })}
       </div>
-      {selected && (
-        <RecordPanel
-          event={selected}
-          plays={playsByReleaseId.get(selected.releaseId) ?? 0}
-          dayLabel={formatDay(selected.dateKey, todayKey)}
-          timeRange={selected.type === "listen" ? timeRange(selected) : ""}
-          onClose={() => setSelected(null)}
-        />
-      )}
+      <RecordPanel
+        event={selected}
+        plays={selected ? (playsByReleaseId.get(selected.releaseId) ?? 0) : 0}
+        dayLabel={selected ? formatDay(selected.dateKey, todayKey) : ""}
+        timeRange={selected?.type === "listen" ? timeRange(selected) : ""}
+        onClose={() => setSelected(null)}
+      />
     </>
   );
 }

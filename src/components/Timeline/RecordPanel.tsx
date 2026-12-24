@@ -1,12 +1,12 @@
-import { useEffect } from "react";
-import { X } from "lucide-react";
+import { useRef } from "react";
+import { Card, Drawer, Table, TableBody, TableCell, TableRow } from "manhart-ui";
 import type { ActivityEvent } from "../../hooks/useActivity";
-import { TrackList } from "../TrackList/TrackList";
-import { formatRuntimeCompact } from "../../utils/formatDuration";
+import { formatClock, formatRuntimeCompact } from "../../utils/formatDuration";
 import styles from "./RecordPanel.module.css";
 
 interface RecordPanelProps {
-  event: ActivityEvent;
+  /** The selected spin; null closes the drawer. */
+  event: ActivityEvent | null;
   plays: number;
   /** Pre-formatted so the panel stays presentational. */
   dayLabel: string;
@@ -15,29 +15,45 @@ interface RecordPanelProps {
 }
 
 /** Right-side drawer showing the album's contents for a selected spin.
- *  Same shape as the old timeline's detail panel, decoupled from its
- *  block model so the feed can drive it directly. */
-export function RecordPanel({
-  event,
-  plays,
-  dayLabel,
-  timeRange,
-  onClose,
-}: RecordPanelProps) {
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+ *  Non-modal, so the timeline stays scrollable and another spin can be picked
+ *  while it's open. */
+export function RecordPanel({ event, plays, dayLabel, timeRange, onClose }: RecordPanelProps) {
+  // The Drawer plays an exit slide after `open` goes false; keep the last
+  // spin's content during it instead of an empty panel.
+  const last = useRef<RecordPanelProps | null>(null);
+  if (event?.record) last.current = { event, plays, dayLabel, timeRange, onClose };
+  const shown = last.current;
+  const record = shown?.event?.record;
 
-  const record = event.record;
-  if (!record) return null;
+  return (
+    <Drawer
+      open={Boolean(event?.record)}
+      onClose={onClose}
+      side="right"
+      size="md"
+      modal={false}
+      title={record ? <PanelTitle title={record.title} artist={record.artist} /> : undefined}
+      aria-label={record ? undefined : "Record details"}
+    >
+      {shown && record && <PanelBody {...shown} />}
+    </Drawer>
+  );
+}
 
+function PanelTitle({ title, artist }: { title: string; artist: string }) {
+  return (
+    <span className={styles.heading}>
+      <span className={styles.title}>{title}</span>
+      <span className={styles.artist}>{artist}</span>
+    </span>
+  );
+}
+
+function PanelBody({ event, plays, dayLabel, timeRange }: RecordPanelProps) {
+  const record = event!.record!;
   const cover = record.supabase_image_url || record.coverImage;
-  const trackCount =
-    record.tracklist?.filter((t) => t.type_ !== "heading").length ?? 0;
+  const tracks = record.tracklist ?? [];
+  const trackCount = tracks.filter((t) => t.type_ !== "heading").length;
   const meta = [
     record.year,
     record.format_descriptions?.length
@@ -46,67 +62,76 @@ export function RecordPanel({
     record.genres?.length ? record.genres.join(", ") : null,
   ].filter(Boolean);
 
+  let trackNumber = 0;
+
   return (
-    <aside className={styles.panel} aria-label="Record details">
-      <button
-        type="button"
-        className={styles.close}
-        onClick={onClose}
-        aria-label="Close details"
-      >
-        <X size={18} />
-      </button>
+    <div className={styles.body}>
+      {cover ? (
+        <img src={cover} alt="" className={styles.cover} />
+      ) : (
+        <div className={styles.cover} aria-hidden="true" />
+      )}
 
-      <div className={styles.scroll}>
-        {cover ? (
-          <img src={cover} alt="" className={styles.cover} />
-        ) : (
-          <div className={styles.coverPlaceholder} />
-        )}
+      {meta.length > 0 && <span className={styles.meta}>{meta.join(" · ")}</span>}
 
-        <h2 className={styles.title}>{record.title}</h2>
-        <p className={styles.artist}>{record.artist}</p>
-
-        {meta.length > 0 && <p className={styles.meta}>{meta.join(" · ")}</p>}
-
-        <dl className={styles.stats}>
-          {event.type === "purchase" ? (
-            <div className={`${styles.stat} ${styles.statWide}`}>
-              <dt className={styles.statLabel}>Added</dt>
-              <dd className={styles.statValue}>{dayLabel}</dd>
-            </div>
-          ) : (
-            <div className={`${styles.stat} ${styles.statWide}`}>
-              <dt className={styles.statLabel}>Played</dt>
-              <dd className={styles.statValue}>{timeRange}</dd>
-              <dd className={styles.statSub}>{dayLabel}</dd>
-            </div>
-          )}
-          <div className={styles.stat}>
-            <dt className={styles.statLabel}>Plays</dt>
-            <dd className={styles.statValue}>{plays}</dd>
-            <dd className={styles.statSub}>all time</dd>
-          </div>
-          <div className={styles.stat}>
-            <dt className={styles.statLabel}>Tracks</dt>
-            <dd className={styles.statValue}>{trackCount}</dd>
-            {record.duration_seconds ? (
-              <dd className={styles.statSub}>
-                {formatRuntimeCompact(record.duration_seconds)} total
-              </dd>
-            ) : null}
-          </div>
-        </dl>
-
-        {record.tracklist && record.tracklist.length > 0 && (
-          <div className={styles.tracks}>
-            <TrackList
-              tracks={record.tracklist}
-              totalSeconds={record.duration_seconds}
-            />
-          </div>
-        )}
+      <div className={styles.stats}>
+        <Card className={styles.statWide}>
+          <span className={styles.statLabel}>{event!.type === "purchase" ? "Added" : "Played"}</span>
+          <span className={styles.statValue}>{event!.type === "purchase" ? dayLabel : timeRange}</span>
+          {event!.type !== "purchase" && <span className={styles.statSub}>{dayLabel}</span>}
+        </Card>
+        <Card>
+          <span className={styles.statLabel}>Plays</span>
+          <span className={styles.statValue}>{plays}</span>
+          <span className={styles.statSub}>all time</span>
+        </Card>
+        <Card>
+          <span className={styles.statLabel}>Tracks</span>
+          <span className={styles.statValue}>{trackCount}</span>
+          {record.duration_seconds ? (
+            <span className={styles.statSub}>{formatRuntimeCompact(record.duration_seconds)} total</span>
+          ) : null}
+        </Card>
       </div>
-    </aside>
+
+      {tracks.length > 0 && (
+        <Table size="small" aria-label="Tracklist" className={styles.tracks}>
+          <TableBody>
+            {tracks.map((track, index) => {
+              if (track.type_ === "heading") {
+                return (
+                  <TableRow key={index}>
+                    <TableCell colSpan={3} className={styles.side}>
+                      {track.title}
+                    </TableCell>
+                  </TableRow>
+                );
+              }
+              trackNumber += 1;
+              return (
+                <TableRow key={index}>
+                  <TableCell tone="muted" mono className={styles.position}>
+                    {trackNumber}
+                  </TableCell>
+                  <TableCell>{track.title}</TableCell>
+                  <TableCell align="end" tone="muted" mono>
+                    {track.duration}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {record.duration_seconds ? (
+              <TableRow className={styles.total}>
+                <TableCell />
+                <TableCell tone="muted">Total time</TableCell>
+                <TableCell align="end" mono>
+                  {formatClock(record.duration_seconds)}
+                </TableCell>
+              </TableRow>
+            ) : null}
+          </TableBody>
+        </Table>
+      )}
+    </div>
   );
 }
