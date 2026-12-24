@@ -1,4 +1,11 @@
-/* Drawer header: title over artist, truncated so the ✕ keeps its spot. */
+/* Drawer header: title over artist, truncated so the ✕ keeps its spot. The
+   kit's title h2 defaults to min-width: auto, which lets a long title push
+   the ✕ out; let it shrink instead. */
+.drawer :global(.mui-drawer__title) {
+  flex: 1;
+  min-width: 0;
+}
+
 .heading {
   display: flex;
   flex-direction: column;

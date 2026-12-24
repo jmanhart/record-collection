@@ -32,6 +32,7 @@ export function RecordPanel({ event, plays, dayLabel, timeRange, onClose }: Reco
       side="right"
       size="md"
       modal={false}
+      className={styles.drawer}
       title={record ? <PanelTitle title={record.title} artist={record.artist} /> : undefined}
       aria-label={record ? undefined : "Record details"}
     >
