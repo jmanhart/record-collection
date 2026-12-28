@@ -3,7 +3,7 @@
 // The only way an article gets onto manhart.io. Two steps, because manhart.io
 // reads https://records.manhart.io/articles.json when it builds:
 //   1. First run: sets `crosspost: true` in the article. Commit, merge, deploy.
-//   2. Run again once that's live: rebuilds manhart.io so it picks the card up.
+//   2. Run again once that's live: rebuilds manhart.io so its Words list picks it up.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -61,4 +61,4 @@ if (dryRun) {
   process.exit(0);
 }
 execFileSync("vercel", command, { stdio: "inherit" });
-console.log(`Rebuilt manhart.io. "${article.title}" will show up in its record notes once that deploy is Ready.`);
+console.log(`Rebuilt manhart.io. "${article.title}" will show up in its Words list once that deploy is Ready.`);
