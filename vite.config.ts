@@ -7,7 +7,7 @@ import { promises as fs } from "fs";
 import { fileURLToPath } from "url";
 import { execSync } from "child_process";
 import remarkFrontmatter from "remark-frontmatter";
-import { readArticles, assertPublishable, slugify } from "./scripts/articles.ts";
+import { readArticles, assertPublishable, slugify, countWords } from "./scripts/articles.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -128,6 +128,7 @@ ${entries.join("\n")}
           location: a.location,
           weather: a.weather,
           crosspost: a.crosspost,
+          words: countWords(await fs.readFile(join(ARTICLES_DIR, `${a.slug}.mdx`), "utf8")),
           artist: record.artist,
           album: record.title,
           cover: record.supabase_image_url,

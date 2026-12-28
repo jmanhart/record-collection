@@ -61,6 +61,24 @@ export function readArticles(dir: string): ArticleMeta[] {
     .sort((a, b) => b.pubDate.localeCompare(a.pubDate));
 }
 
+/**
+ * Approximate prose words in an article file. Same rules as manhart.io's
+ * countWords (src/utils/writingStats.ts there) so its Words stats line up.
+ */
+export function countWords(raw: string): number {
+  let s = raw;
+  s = s.replace(/^---[\s\S]*?\n---/, "");
+  s = s.replace(/^\s*(import|export)\s.*$/gm, "");
+  s = s.replace(/```[\s\S]*?```/g, " ");
+  s = s.replace(/\{\/\*[\s\S]*?\*\/\}/g, " "); // MDX comments
+  s = s.replace(/<[^>]+>/g, " ");
+  s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
+  s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  s = s.replace(/`[^`]*`/g, " ");
+  s = s.replace(/[#>*_~|=-]/g, " ");
+  return s.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+}
+
 /** Published articles must say what they are; drafts can be half-filled. */
 export function assertPublishable(a: ArticleMeta): void {
   const missing = (["title", "description", "pubDate"] as const).filter((k) => !a[k]);
