@@ -62,7 +62,7 @@ pnpm run sync:all         # Run discogs + readme syncs
 - **Drafts**: `draft: true` renders only on the dev server (Draft badge) and is left out of production builds entirely.
 - **Pipeline**: the `articles` plugin in `vite.config.ts` writes the gitignored manifest `src/content/articles/index.ts`, and after a production build emits `/articles.json` (published only) and a static `/<artist>/<album>/index.html` per article with share-preview meta. Shared parsing lives in `scripts/articles.ts`.
 - **manhart.io is opt-in, never automatic**: an article appears on manhart.io only when John asks and `pnpm run article:crosspost <slug>` is run (first run sets `crosspost: true`; after that merges and deploys, the second run rebuilds manhart.io). Never set `crosspost` or redeploy manhart.io without being asked.
-- **What manhart.io shows**: a card (cover, title, description, date) linking to the article on records.manhart.io. The full text is not copied over.
+- **What manhart.io shows**: a row in the Words list (www.manhart.io/writing) with a "Record note" chip and a "Record notes" filter, linking to the article on records.manhart.io (manhart-site `src/utils/recordNotes.ts` reads `articles.json` at build). The full text is not copied over.
 
 ## Discography Tracker
 

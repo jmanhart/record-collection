@@ -62,5 +62,6 @@ pnpm run article:crosspost daft-punk-random-access-memories   # sets crosspost: 
 pnpm run article:crosspost daft-punk-random-access-memories   # rebuilds manhart.io
 ```
 
-Add `--dry-run` to see what it would do. manhart.io shows a card (cover, title,
-description, date) that links here; the full text stays on records.manhart.io.
+Add `--dry-run` to see what it would do. manhart.io lists it as a row in its
+Words list (Record note chip, Record notes filter) that links here; the full
+text stays on records.manhart.io.

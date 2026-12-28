@@ -54,8 +54,8 @@ Publishing never touches manhart.io.
    (sets `crosspost: true`), commit, PR, rebase-merge, wait for the deploy.
 2. Check `articles.json` shows `"crosspost": true` for it, then run
    `pnpm run article:crosspost <slug>` again: it redeploys manhart.io's production build.
-3. When that deploy is Ready, confirm the card on https://www.manhart.io/writing links
-   to the record page.
+3. When that deploy is Ready, confirm https://www.manhart.io/writing lists it (Record note
+   chip) and the row links to the record page.
 
 ## Never
 
