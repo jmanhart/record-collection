@@ -1,7 +1,10 @@
-import { articleImports } from "./index";
-
-export const articleIds = new Set(Object.keys(articleImports));
+import { articles } from "./index";
+import type { ArticleMeta } from "./types";
 
 export function hasArticle(id: number | string): boolean {
-  return articleIds.has(String(id));
+  return String(id) in articles;
+}
+
+export function getArticleMeta(id: number | string): ArticleMeta | undefined {
+  return articles[String(id)]?.meta;
 }
