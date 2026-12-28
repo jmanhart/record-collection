@@ -1,47 +1,26 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ComponentType } from "react";
-import { articleImports } from "../content/articles";
+import type { MDXComponents } from "mdx/types";
+import { articles } from "../content/articles";
+import type { ArticleMeta } from "../content/articles/types";
+
+type ArticleContent = ComponentType<{ components?: MDXComponents }>;
 
 interface Article {
-  id: number;
-  Content: ComponentType;
+  meta: ArticleMeta;
+  Content: ArticleContent;
 }
 
 export function useArticle(recordId: number | undefined) {
-  const queryClient = useQueryClient();
+  const entry = recordId == null ? undefined : articles[String(recordId)];
 
-  // Import MDX article using the manifest
-  const { data: article, isLoading } = useQuery<Article | null>({
+  // Only the MDX body is cached; meta comes straight from the manifest so frontmatter edits show up live.
+  const { data: Content, isLoading } = useQuery<ArticleContent>({
     queryKey: ["article", recordId],
-    enabled: recordId != null,
-    queryFn: async () => {
-      const recordIdStr = String(recordId);
-      const importFn = articleImports[recordIdStr as keyof typeof articleImports];
-      
-      if (!importFn) {
-        // Article doesn't exist
-        return null;
-      }
-
-      try {
-        const module = await importFn();
-        
-        if (module && module.default) {
-          return {
-            id: recordId,
-            Content: module.default,
-          };
-        }
-      } catch {
-        return null;
-      }
-      
-      return null;
-    },
+    enabled: entry != null,
+    queryFn: async () => (await entry!.load()).default,
   });
 
-  return {
-    article,
-    isLoading,
-  };
+  const article: Article | null = entry && Content ? { meta: entry.meta, Content } : null;
+  return { article, isLoading: entry != null && isLoading };
 }
