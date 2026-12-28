@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, PenLine, Star } from "lucide-react";
@@ -35,6 +36,16 @@ export function RecordDetail() {
   );
 
   const { article, isLoading: isLoadingArticle } = useArticle(record?.id);
+
+  // Same title the static share page (vite.config.ts) starts with; reset on the way out so it doesn't stick.
+  const articleTitle = article?.meta.title;
+  useEffect(() => {
+    if (!articleTitle || !record) return;
+    document.title = `${articleTitle} · ${record.title} by ${record.artist}`;
+    return () => {
+      document.title = "Record Collection";
+    };
+  }, [articleTitle, record]);
   const { isAdmin } = useAdminAuth();
   const { getNfcTag } = useNfcTags();
 
