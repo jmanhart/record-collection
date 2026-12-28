@@ -103,63 +103,39 @@
   
 }
 
+.article {
+  margin-top: 3rem;
+}
+
 .articleHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-.articleHeader h3 {
+.articleTitle {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-wrap: balance;
 }
 
-.articleControls {
-  display: flex;
-  gap: 0.5rem;
+.articleByline {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  color: var(--text-tertiary);
 }
 
-.editButton,
-.saveButton,
-.cancelButton {
-  padding: 0.5rem 1rem;
+.draftBadge {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px dashed var(--divider);
   border-radius: 4px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.editButton {
-  background-color: var(--surface200);
-  border: 2px solid var(--divider);
-  color: var(--text-primary);
-}
-
-.saveButton {
-  background-color: var(--red200);
-  border: 2px solid var(--red200);
-  color: var(--text-primary);
-}
-
-.cancelButton {
-  background-color: transparent;
-  border: 2px solid var(--divider);
-  color: var(--text-primary);
-}
-
-.editButton:hover {
-  border-color: var(--text-secondary);
-  background-color: var(--surface300);
-}
-
-.saveButton:hover {
-  background-color: var(--red100);
-  border-color: var(--red100);
-}
-
-.cancelButton:hover {
-  background-color: var(--surface200);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
 }
 
 .error {

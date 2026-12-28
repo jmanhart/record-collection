@@ -21,7 +21,7 @@ export function TrackList({ tracks, totalSeconds }: TrackListProps) {
         }
         trackNumber += 1;
         return (
-          <div key={index} className={styles.row}>
+          <div key={index} id={`track-${trackNumber}`} className={styles.row}>
             <span className={styles.position}>{trackNumber}</span>
             <span className={styles.title}>{track.title}</span>
             {track.duration && (
