@@ -22,13 +22,13 @@ src/
   hooks/                 # useRecords.ts, useArticle.ts, useDiscography.ts
   services/              # supabase.ts (client + CRUD)
   config/                # sentry.ts
-  content/articles/      # MDX files named by Discogs record ID (e.g., 9216088.mdx)
+  content/articles/      # Record articles: <artist>-<album>.mdx + README (see Writing)
   styles/                # global.css (theme variables)
   types/                 # Record.ts (TypeScript interfaces)
   utils/                 # slugify.ts
 tools/sync/              # Workspace package: Discogs -> Supabase sync tool
   src/utils/             # fetchDiscogs, fetchDurations, syncDiscographyTargets, etc.
-scripts/                 # copyArticles.js, generateReadme.cjs
+scripts/                 # articles.ts + newArticle.ts/crosspostArticle.ts (Writing), generateReadme.cjs
 ```
 
 ## Key Commands
@@ -45,12 +45,24 @@ pnpm run sync:all         # Run discogs + readme syncs
 
 ## Architecture Notes
 
-- **Article system**: MDX files in `src/content/articles/` named by Discogs record ID. A Vite plugin auto-generates `index.ts` manifest for dynamic imports. Articles are also copied to `public/articles/` for static access. HMR supported for live editing.
+- **Article system**: see Writing below.
 - **Images**: Album covers stored in Supabase Storage (`record-images/covers/`). Fallback placeholder on load failure. Images keyed by `{releaseId}.jpeg`.
 - **Theming**: CSS variables on `:root` / `.dark-theme`. Preference persisted in localStorage, applied before render to prevent flash.
 - **Data flow**: Supabase -> React Query (5min stale time, no refetch on focus) -> components.
 - **Workspaces**: `tools/sync` is a separate npm workspace with its own deps for the Discogs sync pipeline.
 - **Discography tracker**: Hand-curated `src/data/discography-targets.json` defines artists and Discogs release IDs to track. A sync step (`syncDiscographyTargets.ts`) enriches these from the Discogs API into a `discography_targets` Supabase table. Frontend merges this with owned records to show collection progress per artist.
+
+## Writing
+
+**"I'm writing an article about…" → follow `.claude/skills/write-record-article/SKILL.md`.** One branch and PR per article (`article/<slug>`), rebase-merged.
+
+- **Home**: articles live and render only on records.manhart.io, under the record's tracklist, with a title/date header. `daft-punk-random-access-memories.mdx` is the reference for voice and layout: a personal story, no review template. Never rewrite John's prose; fix only what he asks for.
+- **Files**: `src/content/articles/<artist>-<album>.mdx` (same slugs as the record URL), Discogs ID in frontmatter as `releaseId`. Authoring guide and components (`<Photo>`, `<PullQuote>`, `<Track n>`): `src/content/articles/README.md`.
+- **Frontmatter**: `releaseId`, `title`, `description`, `pubDate` (YYYY-MM-DD), `location`, `weather`, `draft`, `crosspost`. Same field names as manhart.io blog posts. A published article missing title/description/pubDate fails the production build.
+- **Drafts**: `draft: true` renders only on the dev server (Draft badge) and is left out of production builds entirely.
+- **Pipeline**: the `articles` plugin in `vite.config.ts` writes the gitignored manifest `src/content/articles/index.ts`, and after a production build emits `/articles.json` (published only) and a static `/<artist>/<album>/index.html` per article with share-preview meta. Shared parsing lives in `scripts/articles.ts`.
+- **manhart.io is opt-in, never automatic**: an article appears on manhart.io only when John asks and `pnpm run article:crosspost <slug>` is run (first run sets `crosspost: true`; after that merges and deploys, the second run rebuilds manhart.io). Never set `crosspost` or redeploy manhart.io without being asked.
+- **What manhart.io shows**: a card (cover, title, description, date) linking to the article on records.manhart.io. The full text is not copied over.
 
 ## Discography Tracker
 

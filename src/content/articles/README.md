@@ -1,64 +1,66 @@
-# Record Articles
+# Record articles
 
-This directory contains Markdown articles for album reviews and notes. Each article is named by its Discogs ID.
+Stories about records in the collection. Each one shows on its record's page on
+records.manhart.io, under the tracklist. `daft-punk-random-access-memories.mdx`
+is the reference: a moment, told in first person, no review template.
 
-## Directory Structure
+## Start one
 
+```bash
+pnpm run article:new daft punk random     # words from the artist or title
+pnpm run article:new 9216088              # or the Discogs release ID
 ```
-articles/
-├── <record_id>.md    # Article files named by Discogs ID (e.g., 387851.md)
-└── README.md         # This documentation
+
+This creates `<artist>-<album>.mdx` as a draft and prints its page. Drafts
+render only on the dev server (with a Draft badge) and never ship.
+
+## Frontmatter
+
+```yaml
+---
+releaseId: 9216088        # Discogs release ID; ties the article to the record
+title: "The night I learned Daft Punk was a band"
+description: "May 2013, an old church pew, a hookah, and my friend Michael."
+pubDate: "2026-01-02"     # YYYY-MM-DD
+location: "Seattle"       # optional
+weather: "🌧️"             # optional
+draft: true               # false publishes it on records.manhart.io
+crosspost: false          # set only by `pnpm run article:crosspost`
+---
 ```
 
-## Adding a New Article
+A published article (`draft: false`) needs `title`, `description` and
+`pubDate`, or the production build fails and tells you which is missing.
 
-1. **Get the Record ID**
+## Components
 
-   - Find the Discogs ID from your collection
-   - This is visible in the URL when viewing a record: `discogs.com/release/<record_id>`
-   - Or check the record details in the app
+No imports needed.
 
-2. **Create the Article File**
-   Create a new file named `<record_id>.md` with this template:
+```mdx
+<Photo src="/michael-beer.jpg" alt="Michael, mid-sip" caption="The Albatross, 2013" />
 
-   ```markdown
-   # Album Title - Artist Name
+<PullQuote>Music has the power to act as a wormhole through the soul.</PullQuote>
 
-   ## Overview
+I still smile at <Track n={3} /> every time.        {/* → “Giorgio By Moroder”, linked to its row */}
+<Track n={3}>the Giorgio one</Track>                {/* your words, same link */}
+```
 
-   Brief introduction about the album and this specific pressing.
+Photos go in `public/` and are referenced from the root (`/name.jpg`).
 
-   ## Sound Quality
+## Publish
 
-   - Pressing Quality: [Details about pressing plant, quality]
-   - Surface Noise: [Note any surface noise or issues]
-   - Dynamic Range: [Comment on the dynamic range and overall sound]
-   - Stereo Imaging: [Describe the stereo field and instrument placement]
+Set `draft: false` and merge. The record page shows it, `/articles.json` lists
+it, and the page gets its own share preview (title, description, cover).
 
-   ## Highlights
+## manhart.io
 
-   - A1: "Track Name" - Brief note about the track
-   - B2: "Track Name" - Brief note about the track
-     [Add notable tracks and comments]
+Never automatic. To list an article on manhart.io:
 
-   ## Technical Details
+```bash
+pnpm run article:crosspost daft-punk-random-access-memories   # sets crosspost: true
+# commit, merge, let records.manhart.io deploy, then:
+pnpm run article:crosspost daft-punk-random-access-memories   # rebuilds manhart.io
+```
 
-   - Format: [Vinyl/CD/etc., additional format details]
-   - Release Year: [Year]
-   - Pressing: [Country/Plant if known]
-   - Labels: [Record labels]
-   - Catalog Number: [Number]
-   - Notes: [Any additional pressing/release info]
-
-   ## Rating
-
-   [Your rating out of 5 stars, with explanation]
-
-   ## Additional Notes
-
-   [Any additional thoughts, comparisons to other pressings, historical context, etc.]
-
-   ---
-
-   Last Updated: [Date]
-   ```
+Add `--dry-run` to see what it would do. manhart.io shows a card (cover, title,
+description, date) that links here; the full text stays on records.manhart.io.
