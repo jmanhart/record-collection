@@ -4,6 +4,4 @@ import type { ArticleEntry } from "./types";
 export const articles: Record<string, ArticleEntry> = {
   "9216088": { meta: {"slug":"daft-punk-random-access-memories","releaseId":9216088,"title":"The night I learned Daft Punk was a band","description":"May 2013, an old church pew, a hookah, and my friend Michael.","pubDate":"2026-01-02","location":"","weather":"","draft":false,"crosspost":false}, load: () => import("./daft-punk-random-access-memories.mdx") },
   "12753004": { meta: {"slug":"neutral-milk-hotel-in-the-aeroplane-over-the-sea","releaseId":12753004,"title":"The first concert I went to with Li","description":"Neutral Milk Hotel in Springfield, 2015, and the tickets I bought on my lunch break.","pubDate":"2026-01-02","location":"","weather":"","draft":false,"crosspost":false}, load: () => import("./neutral-milk-hotel-in-the-aeroplane-over-the-sea.mdx") },
-  "21029242": { meta: {"slug":"aesop-rock-labor-days","releaseId":21029242,"title":"","description":"","pubDate":"","location":"","weather":"","draft":true,"crosspost":false}, load: () => import("./aesop-rock-labor-days.mdx") },
-  "387851": { meta: {"slug":"carole-king-tapestry","releaseId":387851,"title":"","description":"","pubDate":"","location":"","weather":"","draft":true,"crosspost":false}, load: () => import("./carole-king-tapestry.mdx") },
 };
