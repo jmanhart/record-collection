@@ -12,7 +12,18 @@ import { NfcPairingDialog } from "../NfcPairingDialog/NfcPairingDialog";
 import { LogListenDialog } from "../LogListenDialog/LogListenDialog";
 import { TrackList } from "../TrackList/TrackList";
 import { Button } from "../Button/Button";
+import { ArticleTracksContext } from "../ArticleComponents/articleTracks";
+import { articleComponents } from "../ArticleComponents/mdxComponents";
+import type { ArticleMeta } from "../../content/articles/types";
 import styles from "./RecordDetail.module.css";
+
+/** "January 2, 2026 · Seattle 🌧️", skipping whatever the frontmatter leaves empty. */
+function articleByline({ pubDate, location, weather }: ArticleMeta): string {
+  const date = pubDate
+    ? new Date(`${pubDate}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+    : "";
+  return [date, [location, weather].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+}
 
 export function RecordDetail() {
   const { artist, album } = useParams();
@@ -102,29 +113,37 @@ export function RecordDetail() {
       )}
 
       {(isLoadingArticle || article) && (
-        <div className={styles.article}>
+        <article className={styles.article}>
           {isLoadingArticle ? (
             <div className={styles.loading}>Loading...</div>
           ) : (
             article && (
-              <div className={styles.markdown}>
-                <article.Content />
-              </div>
+              <>
+                <header className={styles.articleHeader}>
+                  {article.meta.draft && <span className={styles.draftBadge}>Draft</span>}
+                  {article.meta.title && <h2 className={styles.articleTitle}>{article.meta.title}</h2>}
+                  {articleByline(article.meta) && <p className={styles.articleByline}>{articleByline(article.meta)}</p>}
+                </header>
+                <div className={styles.markdown}>
+                  <ArticleTracksContext.Provider value={record.tracklist ?? []}>
+                    <article.Content components={articleComponents} />
+                  </ArticleTracksContext.Provider>
+                </div>
+              </>
             )
           )}
-        </div>
+        </article>
       )}
 
-      {import.meta.env.DEV && !isLoadingArticle && hasArticle(String(record.id)) ? (
+      {import.meta.env.DEV && !isLoadingArticle && article ? (
         <div className={styles.editHint}>
-          <code>src/content/articles/{record.id}.mdx</code>
+          <code>src/content/articles/{article.meta.slug}.mdx</code>
         </div>
-      ) : import.meta.env.DEV && !isLoadingArticle && !article ? (
+      ) : import.meta.env.DEV && !isLoadingArticle && !hasArticle(record.id) ? (
         <div className={styles.writePrompt}>
           <PenLine size={20} className={styles.writePromptIcon} />
           <p className={styles.writePromptText}>Got a story about this record?</p>
-          <code className={styles.writePromptCommand}>npm run article:new {record.id}</code>
-          <span className={styles.writePromptPath}>src/content/articles/{record.id}.mdx</span>
+          <code className={styles.writePromptCommand}>pnpm run article:new {record.id}</code>
         </div>
       ) : null}
     </div>
