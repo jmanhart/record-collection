@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, PenLine, Star } from "lucide-react";
+import { ContentLayout } from "manhart-ui";
 import { useRecords } from "../../hooks/useRecords";
 import { useArticle } from "../../hooks/useArticle";
 import { useNfcTags } from "../../hooks/useNfcTags";
@@ -9,6 +10,7 @@ import { useAdminAuth } from "../../hooks/useAdminAuth";
 import { getListenCount } from "../../services/supabase";
 import { hasArticle } from "../../content/articles/articleIds";
 import { slugify } from "../../utils/slugify";
+import { formatClock } from "../../utils/formatDuration";
 import { NfcPairingDialog } from "../NfcPairingDialog/NfcPairingDialog";
 import { LogListenDialog } from "../LogListenDialog/LogListenDialog";
 import { TrackList } from "../TrackList/TrackList";
@@ -75,8 +77,92 @@ export function RecordDetail() {
     }
   };
 
+  // Known synchronously from the manifest, so the page picks its layout before the MDX loads.
+  const withArticle = hasArticle(record.id);
+  const trackCount = record.tracklist?.filter((t) => t.type_ !== "heading").length ?? 0;
+  const runtime = formatClock(record.duration_seconds ?? 0);
+
+  const albumInfo = (
+    <div className={withArticle ? styles.rail : styles.header}>
+      <img
+        src={record.supabase_image_url || record.coverImage}
+        alt={`${record.title} cover`}
+        className={styles.cover}
+      />
+      <div className={styles.info}>
+        <h1>{record.title}</h1>
+        <h2>{record.artist}</h2>
+        {withArticle && trackCount > 0 && (
+          <a href="#tracklist" className={styles.trackCount}>
+            {trackCount} {trackCount === 1 ? "track" : "tracks"}
+            {runtime && ` · ${runtime}`}
+          </a>
+        )}
+        {(listenCount ?? 0) > 0 && (
+          <p className={styles.listenCount}>
+            {listenCount} {listenCount === 1 ? "listen" : "listens"}
+          </p>
+        )}
+        {record.purchase_location && (
+          <p className={styles.purchaseLocation}>
+            Bought at {record.purchase_location}
+          </p>
+        )}
+        {record.is_favorite && (
+          <p className={styles.favoriteLabel}>
+            <Star size={16} fill="currentColor" />
+            Favorite
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  const trackList = record.tracklist && record.tracklist.length > 0 && (
+    <section id="tracklist" className={styles.tracklistSection}>
+      {withArticle && <h3 className={styles.tracklistHeading}>Tracklist</h3>}
+      <TrackList tracks={record.tracklist} totalSeconds={record.duration_seconds} />
+    </section>
+  );
+
+  const articleBlock = (isLoadingArticle || article) && (
+    <article className={styles.article}>
+      {isLoadingArticle ? (
+        <div className={styles.loading}>Loading...</div>
+      ) : (
+        article && (
+          <>
+            <header className={styles.articleHeader}>
+              {article.meta.draft && <span className={styles.draftBadge}>Draft</span>}
+              {article.meta.title && <h2 className={styles.articleTitle}>{article.meta.title}</h2>}
+              {articleByline(article.meta) && <p className={styles.articleByline}>{articleByline(article.meta)}</p>}
+            </header>
+            <div className={styles.markdown}>
+              <ArticleTracksContext.Provider value={record.tracklist ?? []}>
+                <article.Content components={articleComponents} />
+              </ArticleTracksContext.Provider>
+            </div>
+          </>
+        )
+      )}
+    </article>
+  );
+
+  const devHint =
+    import.meta.env.DEV && !isLoadingArticle && article ? (
+      <div className={styles.editHint}>
+        <code>src/content/articles/{article.meta.slug}.mdx</code>
+      </div>
+    ) : import.meta.env.DEV && !isLoadingArticle && !withArticle ? (
+      <div className={styles.writePrompt}>
+        <PenLine size={20} className={styles.writePromptIcon} />
+        <p className={styles.writePromptText}>Got a story about this record?</p>
+        <code className={styles.writePromptCommand}>pnpm run article:new {record.id}</code>
+      </div>
+    ) : null;
+
   return (
-    <div className={styles.container}>
+    <div className={withArticle ? `${styles.container} ${styles.containerWide}` : styles.container}>
       <div className={styles.topBar}>
         <Button variant="ghost" icon aria-label="Back" onClick={handleBack}>
           <ArrowLeft size={18} />
@@ -91,72 +177,19 @@ export function RecordDetail() {
         </div>
       </div>
 
-      <div className={styles.header}>
-        <img
-          src={record.supabase_image_url || record.coverImage}
-          alt={`${record.title} cover`}
-          className={styles.cover}
-        />
-        <div className={styles.info}>
-          <h1>{record.title}</h1>
-          <h2>{record.artist}</h2>
-          {(listenCount ?? 0) > 0 && (
-            <p className={styles.listenCount}>
-              {listenCount} {listenCount === 1 ? "listen" : "listens"}
-            </p>
-          )}
-          {record.purchase_location && (
-            <p className={styles.purchaseLocation}>
-              Bought at {record.purchase_location}
-            </p>
-          )}
-          {record.is_favorite && (
-            <p className={styles.favoriteLabel}>
-              <Star size={16} fill="currentColor" />
-              Favorite
-            </p>
-          )}
-        </div>
-      </div>
-
-      {record.tracklist && record.tracklist.length > 0 && (
-        <TrackList tracks={record.tracklist} totalSeconds={record.duration_seconds} />
+      {withArticle ? (
+        <ContentLayout variant="split" stickyLeft sidebar={albumInfo} className={styles.split}>
+          {articleBlock}
+          {trackList}
+          {devHint}
+        </ContentLayout>
+      ) : (
+        <>
+          {albumInfo}
+          {trackList}
+          {devHint}
+        </>
       )}
-
-      {(isLoadingArticle || article) && (
-        <article className={styles.article}>
-          {isLoadingArticle ? (
-            <div className={styles.loading}>Loading...</div>
-          ) : (
-            article && (
-              <>
-                <header className={styles.articleHeader}>
-                  {article.meta.draft && <span className={styles.draftBadge}>Draft</span>}
-                  {article.meta.title && <h2 className={styles.articleTitle}>{article.meta.title}</h2>}
-                  {articleByline(article.meta) && <p className={styles.articleByline}>{articleByline(article.meta)}</p>}
-                </header>
-                <div className={styles.markdown}>
-                  <ArticleTracksContext.Provider value={record.tracklist ?? []}>
-                    <article.Content components={articleComponents} />
-                  </ArticleTracksContext.Provider>
-                </div>
-              </>
-            )
-          )}
-        </article>
-      )}
-
-      {import.meta.env.DEV && !isLoadingArticle && article ? (
-        <div className={styles.editHint}>
-          <code>src/content/articles/{article.meta.slug}.mdx</code>
-        </div>
-      ) : import.meta.env.DEV && !isLoadingArticle && !hasArticle(record.id) ? (
-        <div className={styles.writePrompt}>
-          <PenLine size={20} className={styles.writePromptIcon} />
-          <p className={styles.writePromptText}>Got a story about this record?</p>
-          <code className={styles.writePromptCommand}>pnpm run article:new {record.id}</code>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -6,6 +6,62 @@
   box-sizing: border-box;
 }
 
+/* Records with an article: album rail on the left, the article on the right. */
+.containerWide {
+  max-width: 1040px;
+}
+
+.split {
+  --mui-content-sticky-top: 2rem;
+  padding-top: 1rem;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.rail .info h1 {
+  font-size: 1.6rem;
+}
+
+.rail .info h2 {
+  font-size: 1.25rem;
+}
+
+.trackCount {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--divider);
+  text-underline-offset: 0.2em;
+}
+
+.trackCount:hover {
+  color: var(--text-primary);
+  text-decoration-color: currentColor;
+}
+
+.tracklistSection {
+  scroll-margin-top: 2rem;
+}
+
+.tracklistHeading {
+  margin: 3rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+}
+
+.split .article {
+  margin-top: 0;
+}
+
 .backLink {
   display: inline-block;
   margin-bottom: 2rem;
@@ -232,6 +288,30 @@
 @media (max-width: 768px) {
   .container {
     padding: 0 1.25rem;
+  }
+
+  /* The kit stacks the split here; the rail goes back to the cover-beside-info header. */
+  .rail {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 1.25rem;
+    align-items: center;
+  }
+
+  .rail .info h1 {
+    font-size: 1.5rem;
+  }
+
+  .rail .info h2 {
+    font-size: 1.2rem;
+  }
+
+  .trackCount {
+    font-size: 1rem;
+  }
+
+  .split .article {
+    margin-top: 1.5rem;
   }
 
   /* Keep the back button off the right edge in the corner */
