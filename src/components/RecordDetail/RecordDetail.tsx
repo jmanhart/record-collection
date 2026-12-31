@@ -114,6 +114,17 @@ export function RecordDetail() {
             Favorite
           </p>
         )}
+        {withArticle && isAdmin && (
+          <div className={styles.railAdmin}>
+            <NfcPairingDialog releaseId={record.id} existingTag={getNfcTag(record.id)} trigger="badge" />
+            <LogListenDialog
+              releaseId={record.id}
+              title={record.title}
+              artist={record.artist}
+              triggerClassName={styles.railLogListen}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -168,7 +179,7 @@ export function RecordDetail() {
           <ArrowLeft size={18} />
         </Button>
         <div className={styles.topBarActions}>
-          {isAdmin && (
+          {isAdmin && !withArticle && (
             <>
               <NfcPairingDialog releaseId={record.id} existingTag={getNfcTag(record.id)} />
               <LogListenDialog releaseId={record.id} title={record.title} artist={record.artist} />

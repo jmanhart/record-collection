@@ -45,6 +45,18 @@
   text-decoration-color: currentColor;
 }
 
+.railAdmin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.railLogListen {
+  width: 100%;
+}
+
 .tracklistSection {
   scroll-margin-top: 2rem;
 }
